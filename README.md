@@ -5,8 +5,7 @@
 <p align="center"><img src="pictures/NIC-SDK.jpg" width="600" alt="SDK"/></p>
 
 **Project-NIC's shared libraries, formats and tools** — one home for what more than one project
-uses, so that it is written once and never copied: each project takes a tagged version and pins
-it.
+uses, so that it is written once and never copied: each project takes a version and pins it.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 ![Version: 0.5.1](https://img.shields.io/badge/version-0.5.1-blue.svg)
