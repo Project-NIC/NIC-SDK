@@ -62,11 +62,12 @@ and the field width the smallest whole-byte width its values fit.
 The SDK's libraries are general: they know the containers — MUF and MLF — and the formats they
 export to, never what a project keeps in them. **Between a file and the libraries there is always
 the program's glue**: a thin layer that knows its profile, named by the fourth letter of the mark
-(for example `H` – Heimdall, `S` – Strelka, …), and tells the libraries what the tables and the
-records hold. **The letter is only a shortcut**, as a FourCC beside a container: it says whose file
-it is at a glance; the file still describes itself, so whoever understands it can write its glue. **The SDK carries no glue — only the libraries and the socket a glue plugs into**
-(`tools/mlfseries.h` and `tools/mlfseries.py`: a channel — with SEED's orientation, if the glue knows
-it better than the name's last letter —, the station, a segment's samples). Each
+(a letter for each program), and tells the libraries what the tables and the records hold. **The
+letter is only a shortcut**, as a FourCC beside a container: it says whose file it is at a glance;
+the file still describes itself, so whoever understands it can write its glue. **The SDK carries no
+glue — only the libraries and the socket a glue plugs into** (`tools/mlfseries.h` and
+`tools/mlfseries.py`: a channel — with SEED's orientation, if the glue knows it better than the
+name's last letter —, the station, a segment's samples). Each
 program writes its own glue and keeps it in its own repository. MUF's head describes its values in
 the core's own form, so its exporters read the values without help; what lies beyond — a stream
 with no groups, the station's place, what Appendix A suggests — is the glue's too. The glue in

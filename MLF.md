@@ -6,8 +6,8 @@ length, written as they come, coded by a codec chosen per segment, and the descr
 are allowed to change in the middle of a file.** It suits a source that writes unevenly for months —
 a sensor that pours frames beside one that changes a value an hour, a bus whose blocks differ in
 length. **The core is universal, the same for every use; what is particular to one use is its
-profile** (§10), **named by the fourth letter of the mark** (for example `H` – Heimdall, `S` –
-Strelka, …; `U` where none is known), and each program brings its own glue to read it.
+profile** (§10), **named by the fourth letter of the mark** (a letter for each program;
+`U` where none is known), and each program brings its own glue to read it.
 **MLF has no versions** (§11).
 
 ## 1 The file

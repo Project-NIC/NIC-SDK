@@ -2,7 +2,7 @@
 
 **One universal record format. The core is only its shape** — the blocks, the mark, the head that
 describes every stream and group, the data streams and their time. **What is in them is the
-profile's**, named by the fourth letter of the mark (for example `H` – Heimdall, `S` – Strelka, …;
+profile's**, named by the fourth letter of the mark (a letter for each program;
 `U` where none is known): its streams, its groups and their names, what it puts in the bytes and
 block kinds the core leaves it. Each program brings its own glue. **Appendix A** is a suggestion
 only — blocks and fields a profile may take, change or leave. **MUF has no versions** (§12).
