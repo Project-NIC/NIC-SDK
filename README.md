@@ -17,6 +17,8 @@ uses, so that it is written once and never copied: each project takes a version 
 | [`MUF.md`](MUF.md) | **MUF**, the record format — blocks of a sector, each with its CRC; streams at their own rates; every stream and value described in the file's head; a profile on its core for each device |
 | [`muf/muf.c`](muf/muf.c), [`muf/muf.h`](muf/muf.h) | **MUF's writer in C**, for any unit: the head and its continuations, the set's table, the constants, every stream's blocks as they fill, pauses as jumps in the steps, an index after every 200 numbered blocks, the end |
 | [`muf/muf_read.c`](muf/muf_read.c), [`muf/muf_read.h`](muf/muf_read.h) | **MUF's reader in C**: through a callback — a file, a buffer, a browser — every block's CRC, the head and its groups, the values raw and physical, every type letter |
+| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **MUF's reader for a page in the browser** (WebAssembly, 50 kB): a record's groups and their steps, a group's value over a window drawn as an oscilloscope draws it — each column of pixels its lowest and its highest; the window found by a binary search of the index blocks, so a long record is read where it is shown; the blocks handed over by the page on the module's request |
+| [`tools/muf_view.mjs`](tools/muf_view.mjs) | `muf_view.wasm` run by Node, the page's calls made as a page makes them |
 | [`tools/muf2csv.c`](tools/muf2csv.c) | MUF to CSV in C, a file a stream |
 | [`tools/mufwrite.py`](tools/mufwrite.py), [`tools/muf.py`](tools/muf.py) | **the writer and the reader in Python** — the C's twins, tried on a computer with nothing compiled; the reader checks the index and writes CSV |
 | [`tools/muf2gpx.c`](tools/muf2gpx.c), [`tools/muf2gpx.py`](tools/muf2gpx.py) | **MUF to GPX**, twins in C and Python, the same bytes: the position found by its description — two values in degrees, a height in metres — each point's time from the head's start and the stream's rate, a missing fix left out |
@@ -30,13 +32,14 @@ uses, so that it is written once and never copied: each project takes a version 
 | [`tools/mlfseries.h`](tools/mlfseries.h), [`tools/mlfseries.c`](tools/mlfseries.c), [`tools/mlfseries.py`](tools/mlfseries.py) | **the socket for a program's glue**: a series of MLF files walked, the configs applied, each segment handed to the glue for its profile (below, *The glue*) |
 | [`tools/mlf2mseed.c`](tools/mlf2mseed.c), [`tools/mlf2mseed.py`](tools/mlf2mseed.py), [`tools/mlf2iaga.c`](tools/mlf2iaga.c), [`tools/mlf2iaga.py`](tools/mlf2iaga.py) | **MLF to miniSEED and to IAGA-2002** through the program's glue; twins |
 | [`tools/nrcmeasure.py`](tools/nrcmeasure.py) | **NRC measured against Steim-2** on recorded series, miniSEED or IAGA-2002, per segment length and per mode, `--ref` coding paired channels against each other — the tool behind `NRC.md` §8 |
-| [`tests/`](tests/) | the twins held to each other: a recorder's file of 60 s at 1 kHz written by the C and by the Python **the same byte for byte**, read by both readers to **the same CSV byte for byte**, and its content checked; a track exported to GPX by both twins, the same byte for byte; an MLF sample file written by the C and by the Python the same byte for byte, every series read back, random series round-tripped through NRC; MUF and MLF to miniSEED and IAGA-2002, the two twins the same bytes, ObsPy reading the records where it is installed; both containers read through their mirrors with the head destroyed |
+| [`tests/`](tests/) | the twins held to each other: a recorder's file of 60 s at 1 kHz written by the C and by the Python **the same byte for byte**, read by both readers to **the same CSV byte for byte**, and its content checked; a track exported to GPX by both twins, the same byte for byte; an MLF sample file written by the C and by the Python the same byte for byte, every series read back, random series round-tripped through NRC; MUF and MLF to miniSEED and IAGA-2002, the two twins the same bytes, ObsPy reading the records where it is installed; both containers read through their mirrors with the head destroyed; `muf_view` built for the browser and for the host the same bytes, each column the lowest and the highest of the Python reader's steps, a second of a minute read through the index in 237 blocks of 3565 |
 
 **Two twins at one level:** C for the units, the computer and the browser (WebAssembly); Python
 the same, for trying things without compiling — each held to the other.
 
 Run the tests: `python3 tests/test_muf.py`, `test_gpx.py`, `test_mlf.py`, `test_mseed.py`,
-`test_iaga.py` and `test_mlf_export.py` (a C compiler and Python 3); `test_iaga_reference.py` holds
+`test_iaga.py`, `test_mlf_export.py` (a C compiler and Python 3) and `test_view.py` (clang with
+WASI's libc and Node too); `test_iaga_reference.py` holds
 the filters to SciPy's and, with `BDV_SEC` and `BDV_MIN` set, Budkov's own minutes to its seconds.
 
 **The series `NRC.md` was measured on** are open data, fetched as they are:
