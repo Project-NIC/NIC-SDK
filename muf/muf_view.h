@@ -32,10 +32,11 @@ uint32_t view_steps(unsigned g);
 
 /* A group's k-th value over its stream's steps [from, to), in cols columns (at most VIEW_COLS):
  * view_lo()[c] and view_hi()[c] the lowest and highest physical value of the steps in column c,
- * NaN where none falls. Returns the steps drawn, <0 an error. */
+ * NaN where none falls; one column a step gives the values themselves, as doubles — a latitude
+ * kept to the millimetre. Returns the steps drawn, <0 an error. */
 int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned cols);
-float *view_lo(void);
-float *view_hi(void);
+double *view_lo(void);
+double *view_hi(void);
 uint32_t view_blocks_read(void);           /* the blocks the last envelope read */
 
 #endif

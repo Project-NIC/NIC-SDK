@@ -10,7 +10,7 @@
 static struct muf_reader r;
 static struct muf_block b;
 static uint32_t pos, stop, length, heads, reads;
-static float lo[VIEW_COLS], hi[VIEW_COLS];
+static double lo[VIEW_COLS], hi[VIEW_COLS];
 
 static uint32_t g32(const uint8_t *p)
 {
@@ -56,8 +56,8 @@ double view_rate_hz(unsigned g)
 	return s < 0 ? 0 : r.streams[s].rate_mhz / 1000.0;
 }
 
-float *view_lo(void) { return lo; }
-float *view_hi(void) { return hi; }
+double *view_lo(void) { return lo; }
+double *view_hi(void) { return hi; }
 uint32_t view_blocks_read(void) { return reads; }
 
 /* the stream's place among an index's next steps: the constants, timeless, left out */
@@ -150,7 +150,7 @@ int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned c
 			if (n < from || n >= to) {
 				continue;
 			}
-			float v = (float)muf_physical(&r, gp, b.raw + DATA + i * r.streams[s].step_bytes, k);
+			double v = muf_physical(&r, gp, b.raw + DATA + i * r.streams[s].step_bytes, k);
 			unsigned c = (unsigned)((uint64_t)(n - from) * cols / (to - from));
 			if (isnan(lo[c]) || v < lo[c]) {
 				lo[c] = v;

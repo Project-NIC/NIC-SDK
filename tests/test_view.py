@@ -71,7 +71,7 @@ def brute(g, k, frm, to, cols):
     for step, values in f["steps"][kind]:
         if frm <= step < to:
             v = muf.physical(stream, values)[name]
-            v = struct.unpack("<f", struct.pack("<f", v[k] if isinstance(v, list) else v))[0]
+            v = v[k] if isinstance(v, list) else v
             c = (step - frm) * cols // (to - frm)
             lo[c] = v if math.isnan(lo[c]) else min(lo[c], v)
             hi[c] = v if math.isnan(hi[c]) else max(hi[c], v)
@@ -80,7 +80,7 @@ def brute(g, k, frm, to, cols):
 
 
 def same(a, b):
-    return all((math.isnan(x) and math.isnan(y)) or abs(x - y) <= 1e-6 * max(1.0, abs(y))
+    return all((math.isnan(x) and math.isnan(y)) or abs(x - y) <= 1e-12 * max(1.0, abs(y))
                for x, y in zip(a, b))
 
 
@@ -101,7 +101,7 @@ for g, k, frm, to, cols, what in windows:
     check(raw == open(out_w, "rb").read(), what + ": the same bytes from the browser's build")
     run([host, roomy, out_r, str(g), str(k), str(frm), str(to), str(cols)])
     check(raw == open(out_r, "rb").read(), what + ": the same from the record in a room")
-    vals = struct.unpack(f"<{2 * cols}f", raw)
+    vals = struct.unpack(f"<{2 * cols}d", raw)
     lo, hi, n = brute(g, k, frm, to, cols)
     drawn, read = (int(x) for x in said.split()[1::2])
     check(drawn == n and drawn > 0, f"{what}: {drawn} steps drawn, {n} read by the Python reader")

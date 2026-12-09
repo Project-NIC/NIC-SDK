@@ -33,8 +33,8 @@ if (!out) {
   const [g, k, from, to, cols] = arg.map(Number);
   const drawn = x.view_envelope(g, k, from, to, cols);
   if (drawn < 0) process.exit(1);
-  const lo = new Uint8Array(memory.buffer, x.view_lo(), 4 * cols);
-  const hi = new Uint8Array(memory.buffer, x.view_hi(), 4 * cols);
+  const lo = new Uint8Array(memory.buffer, x.view_lo(), 8 * cols);
+  const hi = new Uint8Array(memory.buffer, x.view_hi(), 8 * cols);
   fs.writeFileSync(out, Buffer.concat([lo, hi]));
   console.log(`drawn ${drawn} read ${x.view_blocks_read()}`);
 }

@@ -1,7 +1,7 @@
 /* NIC-SDK — muf_view.c on the host, for tests/test_view.py: the same calls as tools/muf_view.mjs
  * makes of the WebAssembly build. `view_host FILE` lists the groups; `view_host FILE OUT g k from
  * to cols` draws a window, the counts printed and the columns' lowest, then highest, written to OUT
- * as float32. */
+ * as float64. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "../muf/muf_view.h"
@@ -39,7 +39,7 @@ int main(int argc, char **argv)
 				  (uint32_t)strtoul(argv[6], NULL, 10), cols);
 	FILE *o = fopen(argv[2], "wb");
 
-	if (drawn < 0 || !o || fwrite(view_lo(), 4, cols, o) != cols || fwrite(view_hi(), 4, cols, o) != cols) {
+	if (drawn < 0 || !o || fwrite(view_lo(), 8, cols, o) != cols || fwrite(view_hi(), 8, cols, o) != cols) {
 		return 1;
 	}
 	printf("drawn %d read %u\n", drawn, view_blocks_read());
