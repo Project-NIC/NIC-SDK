@@ -215,6 +215,15 @@ int pmic_rail_on(const struct device *rail)
 	return ready && device_is_ready(rail) ? regulator_enable(rail) : -ENODEV;
 }
 
+/* TASKLDSW1SET 0x0800, TASKLDSW2SET 0x0802 (6.4.3) */
+int pmic_switch_on(unsigned n)
+{
+	if (!ready || n < 1u || n > 2u) {
+		return -ENODEV;
+	}
+	return mfd_npm13xx_reg_write(mfd, LDSW_BASE, (uint8_t)(2u * n - 2u), 1u);
+}
+
 /* TASKLDSW1CLR 0x0801, TASKLDSW2CLR 0x0803 (6.4.3) */
 int pmic_switch_off(unsigned n)
 {

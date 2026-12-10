@@ -40,8 +40,8 @@ The registers are named by the nPM1300's product specification v1.1, each with i
 | `pmic_shphld_held` | SHPHLD held: a button, or a Hall switch and its magnet (7.4.2.6) |
 | `pmic_light_to_charger`, `pmic_led` | LED0 and LED1 in the charger's own modes, or the host's and switched by it (6.5.2) |
 | `pmic_ship` | ship mode — only with the cable out (7.4); returns only if it was not taken |
-| `pmic_rail_on` | a regulator of the PMIC's switched on |
-| `pmic_switch_off` | load switch 1 or 2 off by its own task, whatever an earlier run left (6.4.3) |
+| `pmic_rail_on` | a regulator of the PMIC's switched on once and left on — the driver counts these calls |
+| `pmic_switch_on`, `pmic_switch_off` | load switch 1 or 2 on or off by its own task, whatever an earlier run or call left (6.4.3): for a rail switched while the unit runs |
 | `pmic_charge_end` | the charge's end set while the unit runs: 3.50 V or 4.10 V (6.2.14.12–13) |
 | `pmic_buck2_pwm` | BUCK2 forced into PWM for a quiet rail, or back to automatic (6.3.6, 6.3.8.7–8) |
 

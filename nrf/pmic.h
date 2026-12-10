@@ -41,10 +41,14 @@ int pmic_led(unsigned led, bool on);     /* in the host's mode */
 /* ship mode, the off: the cell parted from the board; only with the cable out (7.4). Returns only
  * if the PMIC did not take it */
 int pmic_ship(void);
-/* a rail switched on: a regulator of the PMIC's */
+/* a rail switched on once and left on: a regulator of the PMIC's. The SDK's driver counts
+ * these: a second call after pmic_switch_off writes nothing — for a rail switched on and off
+ * while the unit runs, pmic_switch_on */
 int pmic_rail_on(const struct device *rail);
-/* a load switch off, 1 or 2, by its own task, whatever an earlier run left: the PMIC keeps its
- * rails through the processor's reset, and the SDK's driver lets go only what it switched on */
+/* a load switch on or off, 1 or 2, by its own task, whatever an earlier run or call left: the
+ * PMIC keeps its rails through the processor's reset, and the SDK's driver lets go only what
+ * it switched on and switches on only what it counts off */
+int pmic_switch_on(unsigned n);
 int pmic_switch_off(unsigned n);
 /* the charge's end set while the unit runs, over the devicetree's: 3.50 V for LiFePO4, or
  * 4.10 V for a lithium-ion or lithium-polymer cell */
