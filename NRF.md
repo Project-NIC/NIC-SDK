@@ -1,4 +1,14 @@
-# NRF — a unit on Nordic's nRF54 and nPM1300
+<div align="center">
+
+# NRF
+
+**A unit on Nordic's nRF54 and nPM1300.**
+
+↑ [NIC-SDK](README.md)
+
+</div>
+
+---
 
 Three modules for a unit built on the nRF Connect SDK with Nordic's nPM1300 as its power:
 **the PMIC**, **the light** and **the fuel gauge**. They stand on the SDK's own drivers, so

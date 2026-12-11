@@ -1,4 +1,14 @@
-# NRC — the NIC Rice Codec, its core
+<div align="center">
+
+# NRC
+
+**The NIC Rice Codec, its core.**
+
+↑ [NIC-SDK](README.md)
+
+</div>
+
+---
 
 **A lossless coder of integer series into one bit stream, and back.** Not a format: it has no file
 of its own. An MLF segment carries its stream as codec 1 ([`MLF.md`](MLF.md)), or a container's

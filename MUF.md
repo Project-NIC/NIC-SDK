@@ -1,4 +1,14 @@
-# MUF — the Matroshka Universal File, its core
+<div align="center">
+
+# MUF
+
+**The Matroshka Universal File, its core.**
+
+↑ [NIC-SDK](README.md)
+
+</div>
+
+---
 
 **One universal record format. The core is only its shape** — the blocks, the mark, the head that
 describes every stream and group, the data streams and their time. **What is in them is the

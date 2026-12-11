@@ -1,0 +1,122 @@
+<div align="center">
+
+<img src="pictures/NIC-SDK.jpg" width="600" alt="SDK"/>
+
+★ N.I.C. ★
+
+# NIC-SDK
+
+[English](README.md) · **Čeština** · [Русский](README.ru.md)
+
+**Sdílené knihovny, formáty a nástroje Project-NIC** — jedno místo pro to, co používá víc než
+jeden projekt, aby se to napsalo jednou a nikdy nekopírovalo: každý projekt si vezme verzi a
+pevně ji drží.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
+![Version: 0.5.3 — concept](https://img.shields.io/badge/version-0.5.3%20concept-blue.svg)
+
+</div>
+
+> ⚠️ **Koncept 0.5.3:** formáty, jejich knihovny a nástroje jsou napsané a testy na počítači drží
+> C a Python jeden proti druhému; moduly pro Nordic nRF54 a nPM1300 jsou sestavené jen pro
+> jednotku a na hardwaru neběžely.
+
+## Co to je
+
+Knihovny, formáty a nástroje, které používá víc než jeden projekt: formáty záznamu MUF a MLF,
+kodek NRC, boot log, exporty do CSV, GPX, miniSEED a IAGA-2002, čtečka pro stránku v prohlížeči
+a moduly pro jednotku na Nordic nRF54 a nPM1300. SDK nejmenuje žádný projekt; každý projekt si
+vezme verzi a pevně ji drží.
+
+## Části
+
+| část | co to je |
+|---|---|
+| [**MUF**](MUF.md) | formát záznamu: bloky o velikosti sektoru, každý se svým CRC; proudy každý svou rychlostí; každý proud a hodnota popsané v hlavě souboru |
+| [**MLF**](MLF.md) | Matroshka Log File, dynamický kontejner vedle MUF: záznamy libovolné délky, jak přicházejí, kodek zvolený pro každý segment |
+| [**NRC**](NRC.md) | NIC Rice Codec: bezeztrátové celočíselné řady do jednoho bitového proudu, bez tabulky |
+| [**Boot log**](BOOTLOG.md) | jeden záznam pro každou jednotku, 64 B na start, posledních 64 drží i bez napájení, všude čtený jako stejný text |
+| **Exporty** | MUF do CSV a GPX; MUF a MLF do miniSEED 2.4 a IAGA-2002 |
+| **Čtečka pro prohlížeč** | čtečka MUF pro stránku v prohlížeči, ve WebAssembly |
+| [**Moduly nRF**](NRF.md) | PMIC, dvoubarevné světlo a palivoměr baterie pro jednotku na Nordic nRF54 a nPM1300 |
+
+## Jak to funguje
+
+**Dvě dvojčata na jedné úrovni:** C pro jednotky, počítač a prohlížeč (WebAssembly); Python totéž,
+pro zkoušení bez překladu — každé drženo proti druhému.
+
+Knihovny SDK jsou obecné: znají kontejnery — MUF a MLF — a formáty, do kterých exportují, nikdy
+to, co v nich projekt drží. **Mezi souborem a knihovnami je vždy lepidlo programu** (glue): tenká
+vrstva, která zná svůj profil, pojmenovaný čtvrtým písmenem značky (písmeno pro každý program), a
+říká knihovnám, co obsahují tabulky a záznamy. **Písmeno je jen zkratka**, jako FourCC u
+kontejneru: na první pohled říká, čí soubor to je; soubor se přesto popisuje sám, takže kdo mu
+rozumí, může si napsat jeho lepidlo. **SDK nenese žádné lepidlo — jen knihovny a zásuvku, do které
+se lepidlo zapojí** (`tools/mlfseries.h` a `tools/mlfseries.py`: kanál — s orientací podle SEED,
+zná-li ji lepidlo lépe než poslední písmeno jména —, stanice, vzorky segmentu). Každý program si
+píše své lepidlo a drží ho ve svém repozitáři. Hlava MUF popisuje své hodnoty ve vlastní podobě
+jádra, takže jeho exporty hodnoty přečtou bez pomoci; co leží dál — proud bez skupin, místo
+stanice, co navrhuje příloha A — je také věc lepidla. Lepidlo v `tests/glue_example.*` je příklad
+pro vymyšlený profil `X`, jen pro testy, ne profil SDK.
+
+## Kde co najít
+
+Stránky jsou anglicky.
+
+| | co |
+|---|---|
+| [`MUF.md`](MUF.md) | **MUF**, formát záznamu — bloky o velikosti sektoru, každý se svým CRC; proudy každý svou rychlostí; každý proud a hodnota popsané v hlavě souboru; profil na jeho jádru pro každé zařízení |
+| [`muf/muf.c`](muf/muf.c), [`muf/muf.h`](muf/muf.h) | **zapisovač MUF v C**, pro každou jednotku: hlava a její pokračování, tabulka sady, konstanty, bloky každého proudu, jak se plní, pauzy jako skoky v krocích, index po každých 200 číslovaných blocích, konec |
+| [`muf/muf_read.c`](muf/muf_read.c), [`muf/muf_read.h`](muf/muf_read.h) | **čtečka MUF v C**: přes callback — soubor, buffer, prohlížeč — CRC každého bloku, hlava a její skupiny, hodnoty surové i fyzikální, každé typové písmeno |
+| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **čtečka MUF pro stránku v prohlížeči** (WebAssembly, 13 kB po odstranění symbolů): skupiny záznamu a jejich kroky, hodnota skupiny v okně nakreslená, jak ji kreslí osciloskop — každý sloupec pixelů její nejnižší a nejvyšší; okno nalezené binárním hledáním v indexových blocích, takže dlouhý záznam se čte tam, kde se ukazuje; bloky předává stránka na žádost modulu |
+| [`tools/muf_view.mjs`](tools/muf_view.mjs) | `muf_view.wasm` spuštěný v Node, volání stránky udělaná tak, jak je dělá stránka |
+| [`tools/muf2csv.c`](tools/muf2csv.c) | MUF do CSV v C, soubor na proud |
+| [`tools/mufwrite.py`](tools/mufwrite.py), [`tools/muf.py`](tools/muf.py) | **zapisovač a čtečka v Pythonu** — dvojčata C, zkoušená na počítači bez překladu; čtečka kontroluje index a zapisuje CSV |
+| [`tools/muf2gpx.c`](tools/muf2gpx.c), [`tools/muf2gpx.py`](tools/muf2gpx.py) | **MUF do GPX**, dvojčata v C a Pythonu, stejné bajty: poloha nalezená podle svého popisu — dvě hodnoty ve stupních, výška v metrech — čas každého bodu ze startu hlavy a rychlosti proudu, chybějící fix vynechaný |
+| [`MLF.md`](MLF.md) | **MLF**, Matroshka Log File — dynamický kontejner vedle MUF: záznamy libovolné délky, jak přicházejí, kodek zvolený pro každý segment, popis rostoucí od konce souboru a smějící se měnit uprostřed souboru; profil na jeho jádru pro každé použití |
+| [`NRC.md`](NRC.md) | **NRC**, NIC Rice Codec — bezeztrátové celočíselné řady do jednoho bitového proudu: předpověď, Riceův kód zbytku, žádná tabulka; nesený segmentem MLF nebo balící data jiného kontejneru |
+| [`mlf/mlf.c`](mlf/mlf.c), [`mlf/mlf.h`](mlf/mlf.h), [`nrc/nrc.c`](nrc/nrc.c), [`nrc/nrc.h`](nrc/nrc.h) | **jádra MLF a NRC v C99**, jejich jedinou závislostí malloc a free |
+| [`tools/mlf.py`](tools/mlf.py), [`tools/nrc.py`](tools/nrc.py) | **tatáž jádra v Pythonu**, dvojčata C |
+| [`mseed/mseed.c`](mseed/mseed.c), [`tools/mseed.py`](tools/mseed.py) | **miniSEED 2.4** — celá čísla jako Steim-2 v záznamech po 512 B, blockety 1000 a 1001, bity kvality, vedle FDSN StationXML 1.2; nevázané na žádný kontejner; dvojčata |
+| [`iaga/iaga.c`](iaga/iaga.c), [`tools/iaga.py`](tools/iaga.py) | **IAGA-2002** — den magnetometru, minutové hodnoty Gaussovým filtrem INTERMAGNET nebo sekundové hodnoty, rychlejší vzorky převedené na 1 Hz dolní propustí; nevázané na žádný kontejner; dvojčata |
+| [`tools/muf2mseed.c`](tools/muf2mseed.c), [`tools/muf2mseed.py`](tools/muf2mseed.py), [`tools/muf2iaga.c`](tools/muf2iaga.c), [`tools/muf2iaga.py`](tools/muf2iaga.py) | **MUF do miniSEED a do IAGA-2002**, hodnoty nalezené podle svého popisu v hlavě; dvojčata |
+| [`tools/mlfseries.h`](tools/mlfseries.h), [`tools/mlfseries.c`](tools/mlfseries.c), [`tools/mlfseries.py`](tools/mlfseries.py) | **zásuvka pro lepidlo programu**: projitá řada souborů MLF, použité konfigurace, každý segment předaný lepidlu pro jeho profil (výše, *Jak to funguje*) |
+| [`tools/mlf2mseed.c`](tools/mlf2mseed.c), [`tools/mlf2mseed.py`](tools/mlf2mseed.py), [`tools/mlf2iaga.c`](tools/mlf2iaga.c), [`tools/mlf2iaga.py`](tools/mlf2iaga.py) | **MLF do miniSEED a do IAGA-2002** přes lepidlo programu; dvojčata |
+| [`tools/nrcmeasure.py`](tools/nrcmeasure.py) | **NRC změřený proti Steim-2** na zaznamenaných řadách, miniSEED nebo IAGA-2002, pro každou délku segmentu a každý režim, `--ref` kóduje párové kanály jeden proti druhému — nástroj za `NRC.md` §8 |
+| [`BOOTLOG.md`](BOOTLOG.md) | **boot log**, jeden záznam pro každou jednotku — 64 B na start, posledních 64 drží i bez napájení: příčina resetu, firmware, každý krok startu s jeho časem a výsledkem, jak dlouho start trval, jak běh skončil a jeho poslední slova; tentýž záznam čtený jako tentýž text, start na řádek, v `BOOT.LOG` na disku jednotky i tím, kdo čte záznamy přes její spojení |
+| [`bootlog/bootlog.c`](bootlog/bootlog.c), [`bootlog/bootlog.h`](bootlog/bootlog.h), [`tools/bootlog.py`](tools/bootlog.py) | **záznam boot logu a jeho řádek**, dvojčata v C a Pythonu, stejné bajty: nový záznam, slovo kroku, záznam zabalený a přečtený s jeho CRC, místo v kruhu, řádek napsaný vlastními jmény jednotky; v C žádná alokace |
+| [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **pro jednotku na Nordic nRF54 a nPM1300**, na nRF Connect SDK: PMIC — jeho události, kabel, ship mode, větve napájení, konec nabíjení; dvoubarevné světlo na jeho budičích LED, s jeho vzory; palivoměr Nordic krmený každou sekundu, jeho stav drží jednotka. Sestavené jen pro jednotku, bez dvojčete v Pythonu; na hardwaru neběželo |
+| [`tests/`](tests/) | dvojčata držená proti sobě: soubor záznamníku 60 s při 1 kHz zapsaný v C i v Pythonu **stejný bajt po bajtu**, přečtený oběma čtečkami do **stejného CSV bajt po bajtu** a zkontrolovaný jeho obsah; trasa exportovaná do GPX oběma dvojčaty, stejná bajt po bajtu; vzorový soubor MLF zapsaný v C i v Pythonu stejný bajt po bajtu, každá řada přečtená zpět, náhodné řady poslané tam a zpět přes NRC; MUF a MLF do miniSEED a IAGA-2002, obě dvojčata stejné bajty, ObsPy čte záznamy, kde je nainstalované; oba kontejnery přečtené přes svá zrcadla se zničenou hlavou; `muf_view` sestavený pro prohlížeč i pro počítač stejné bajty, každý sloupec nejnižší a nejvyšší z kroků čtečky v Pythonu, sekunda z minuty přečtená přes index ve 237 blocích z 3565; záznamy boot logu zabalené v Pythonu a znovu v C stejné bajty, jejich řádky stejné bajty se jmény jednotky i bez nich, tabulka `BOOTLOG.md` sečtená na svých 64 B a její příklady řádky, které píše kód |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |
+
+Spuštění testů: `python3 tests/test_muf.py`, `test_gpx.py`, `test_mlf.py`, `test_mseed.py`,
+`test_iaga.py`, `test_mlf_export.py`, `test_bootlog.py` (překladač C a Python 3) a `test_view.py`
+(k tomu clang s libc WASI a Node); `test_iaga_reference.py` drží filtry proti SciPy a s
+nastavenými `BDV_SEC` a `BDV_MIN` vlastní minuty Budkova proti jeho sekundám.
+
+**Řady, na kterých byl změřen `NRC.md`**, jsou otevřená data, stažená tak, jak jsou:
+
+```
+curl -o morc_quiet.mseed "https://geofon.gfz.de/fdsnws/dataselect/1/query?net=GE&sta=MORC&cha=HH?&starttime=2024-01-10T00:00:00&endtime=2024-01-10T00:20:00"
+curl -o morc_noto.mseed "https://geofon.gfz.de/fdsnws/dataselect/1/query?net=GE&sta=MORC&cha=HH?&starttime=2024-01-01T07:20:00&endtime=2024-01-01T07:40:00"
+curl -o bdv_20240110.sec "https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&format=IAGA2002&testObsys=0&observatoryIagaCode=BDV&samplesPerDay=second&dataStartDate=2024-01-10&dataDuration=1&publicationState=adj-or-rep&orientation=native"
+curl -o bdv_20240110.min "https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&format=IAGA2002&testObsys=0&observatoryIagaCode=BDV&samplesPerDay=minute&dataStartDate=2024-01-10&dataDuration=1&publicationState=adj-or-rep&orientation=native"
+python3 tools/nrcmeasure.py morc_quiet.mseed morc_noto.mseed --seconds 1,2,4,8,16,32
+python3 tools/nrcmeasure.py bdv_20240110.sec --seconds 8,64,512,4096
+BDV_SEC=bdv_20240110.sec BDV_MIN=bdv_20240110.min python3 tests/test_iaga_reference.py
+```
+
+`nrcmeasure.py` čte miniSEED přes ObsPy a IAGA-2002 sám; stopa je jedna celočíselná řada a šířka
+pole nejmenší celobajtová šířka, do které se její hodnoty vejdou.
+
+## Co je otevřené
+
+Další exporty — ULog, EDF, C3D — a prohlížeč, každý, až ho některý projekt bude potřebovat. Moduly
+nRF čekají na jednotku na stole.
+
+Software pod licencí MIT, viz [LICENSE](LICENSE).
+
+## Poděkování
+
+AI asistentovi Claude (Anthropic) za velkou pomoc s tímto projektem.
+
+Vive la résistance ! ✊

@@ -1,4 +1,14 @@
+<div align="center">
+
 # The boot log
+
+**One record for every unit: 64 B a start, the last 64 kept through power-off.**
+
+↑ [NIC-SDK](README.md)
+
+</div>
+
+---
 
 **Every start of a unit leaves one record of 64 B, the same in every unit, and the last 64 are
 kept through power-off:** why the unit started, which firmware ran, how each step of the start
