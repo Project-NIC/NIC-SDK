@@ -33,18 +33,18 @@ offset 0                                                             1 MB × 2^s
   table is touched only then; the unwritten part reads as zeros. The size is the profile's choice
   per series, and the file records its own in the header.
 - **The header fills whole sectors of 512 B**, zeros after its CRC to the sector's end, and **its
-  mirror — the same bytes — fills the file's last sectors**, written when the file opens, as
-  NIC-Arduino's MLA kept its prefix twice: a bad first sector does not blind the file. A reader whose
-  header's CRC fails takes the mirror: the fewest sectors *k* at the file's end that begin with the
-  mark, whose length fits in *k* sectors and whose CRC holds. The configs are not mirrored — they
-  are in the data, each with its own CRC, and the next file's header carries them.
+  mirror — the same bytes — fills the file's last sectors**, written when the file opens: a bad
+  first sector does not blind the file. A reader whose header's CRC fails takes the mirror: the
+  fewest sectors *k* at the file's end that begin with the mark, whose length fits in *k* sectors
+  and whose CRC holds. The configs are not mirrored — they are in the data, each with its own CRC,
+  and the next file's header carries them.
 - **The data grows up from the header's last sector, the description grows down from the
   mirror.** The file is full
   when the next object's framed bytes and its entry would cross, and the next file of the series
   opens. **The core closes a file on nothing else.** **The next file's header carries the sections
   in force** — the header's as every config before changed them — so every file is read alone.
-- **A series** is the run of files one source writes, numbered by the header's sequence; whose it is,
-  the header's source says (§2).
+- **A series** is the run of files one source writes, numbered by the header's sequence; whose it
+  is, the header's source says (§2).
 - **Everything is little-endian.** The header, every segment and every config end in a **CRC-32**
   (IEEE 802.3, the one zlib's `crc32` computes) over every byte before it; a description entry ends
   in a **CRC-16-CCITT** — polynomial 0x1021 from 0xFFFF, unreflected, no final XOR — so a free
@@ -98,13 +98,13 @@ shortest body, the lower codec on a tie; a codec added later takes the next numb
 skips a segment whose codec it does not know. **Every segment is read alone**: no codec carries
 state from one segment to the next.
 
-**The time, either way, segment by segment** (as NIC-Arduino's MLA kept it once, in its log): a
-segment whose records come unevenly — some kept, some not, a late repair — carries each record's
-time inside it, as the profile writes it (time 0). **An even run** (time 1) carries none: its records
-follow one another on the profile's grid of so many a second, the first at the segment's first
-second and the place — the record *i* at the first second + (place + *i*) / the grid — so the time
-is written once, in the segment and its entry. **A gap closes an even run**; the next record opens a
-segment of its own. A writer chooses per segment; a file holds both.
+**The time, either way, segment by segment**: a segment whose records come unevenly — some kept,
+some not, a late repair — carries each record's time inside it, as the profile writes it (time 0).
+**An even run** (time 1) carries none: its records follow one another on the profile's grid of so
+many a second, the first at the segment's first second and the place — the record *i* at the first
+second + (place + *i*) / the grid — so the time is written once, in the segment and its entry. **A
+gap closes an even run**; the next record opens a segment of its own. A writer chooses per segment;
+a file holds both.
 
 **A config** is written when a section of the header changes, and holds from the second it names:
 
@@ -126,11 +126,11 @@ config that changes what the codec reads.
 ## 5 Framing — COBS
 
 **Every segment and every config is written COBS-encoded** — no zero byte inside it — **and followed
-by one 0x00**; the cost is at most one byte in 254. The encoding is Cheshire and Baker's: each run of
-up to 254 non-zero bytes behind a code byte one more than its length, 0xFF a run with no zero after
-it, and an object that ends on a full run closed by an empty one (0x01). A reader dropped anywhere
-in the data — a damaged entry, a file whose description is lost, a stream cut short — skips to the
-next zero and reads on.
+by one 0x00**; the cost is at most one byte in 254. The encoding is Cheshire and Baker's: each run
+of up to 254 non-zero bytes behind a code byte one more than its length, 0xFF a run with no zero
+after it, and an object that ends on a full run closed by an empty one (0x01). A reader dropped
+anywhere in the data — a damaged entry, a file whose description is lost, a stream cut short — skips
+to the next zero and reads on.
 
 ## 6 The description — 16 B entries from the end
 
@@ -143,10 +143,10 @@ next zero and reads on.
 | 13 | reserved | zero |
 | 14–15 | CRC-16 | over the 14 bytes before |
 
-Entry *i* lies at the mirror's start less 16 × (*i* + 1). **Entries are of one stride and their seconds
-never go back**, so a second is a binary search over the description of a live file or a full one
-alike. A free entry reads all zeros and fails its CRC; an entry inside the good range that fails
-its CRC is a damaged object, its second taken as the last good one's before it.
+Entry *i* lies at the mirror's start less 16 × (*i* + 1). **Entries are of one stride and their
+seconds never go back**, so a second is a binary search over the description of a live file or a
+full one alike. A free entry reads all zeros and fails its CRC; an entry inside the good range that
+fails its CRC is a damaged object, its second taken as the last good one's before it.
 
 ## 7 Writing order
 
@@ -192,7 +192,8 @@ writing behind that entry's object. Nothing is repaired, truncated or rebuilt.
 As MUF's (§12 there):
 
 1. **Nothing in the core is ever moved or given a new meaning.**
-2. **The core only grows, and only where it left room**: a codec number after 1, a type of entry after 2, bytes now *reserved* — **written as zeros and read as nothing**.
+2. **The core only grows, and only where it left room**: a codec number after 1, a type of entry
+   after 2, bytes now *reserved* — **written as zeros and read as nothing**.
 3. **A reader skips what it does not know** — a section, a codec, an object whose CRC fails — and
    reads the rest.
 4. **No versions.** Byte 4 of the header stays 1 for ever; what a file holds is described in it. A

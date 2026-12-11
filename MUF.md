@@ -25,17 +25,17 @@ whole at its start; a file stops under 2 GiB and goes on in its next part, each 
 the head blocks again.
 
 **The head's mirror:** the head blocks — the head and its continuations — written again, the same
-bytes, in the last blocks of the file's room when the file opens, as NIC-Arduino's MLA kept its
-prefix twice: a bad first sector does not blind the file. A reader whose head fails its CRC takes
+bytes, in the last blocks of the file's room when the file opens: a bad
+first sector does not blind the file. A reader whose head fails its CRC takes
 the mirror — the last *k* blocks of the room, the first of them a head whose byte 22 says *k* and
 every one of them whole. The data's blocks fill the room between the two; a reader meeting the
 mirror among them knows it by its kind and skips it.
 
 ## 2 The mark
 
-Bytes 0–3 of every head block: **`MUF` and the profile's letter** — `U` where no profile is known (a bare `.muf` is a niche
-format's — Alpha Five's temporary license file, ProtoMuck's MUF; the four-letter ones clear of it as
-far as known). The file's extension the same four.
+Bytes 0–3 of every head block: **`MUF` and the profile's letter** — `U` where no profile is known (a
+bare `.muf` is a niche format's — Alpha Five's temporary license file, ProtoMuck's MUF; the
+four-letter ones clear of it as far as known). The file's extension the same four.
 
 ## 3 The kinds of block
 
@@ -84,11 +84,12 @@ Then the steps, from byte 28 to at most 507.
 **At most 255 steps a block** (a u8), so a stream of very small steps fills only part of a
 block — values of one rate are better put together in one step, many groups to it.
 
-**A stream's line (8 B):** the kind u8 (0x10–0x1F, or a kind of the profile's); the rate u32, **mHz** — 0 irregular;
-the steps a block u8; a step's bytes u8; flags u8 (bit 0: every step carries its own time).
+**A stream's line (8 B):** the kind u8 (0x10–0x1F, or a kind of the profile's); the rate u32,
+**mHz** — 0 irregular; the steps a block u8; a step's bytes u8; flags u8 (bit 0: every step carries
+its own time).
 
-**The head continued (kind 0x02):** bytes 0–3 the mark, 4 the format (1), 5 the kind, 6–7 the session,
-8–11 free, **12–479 thirteen groups**, 480–507 free.
+**The head continued (kind 0x02):** bytes 0–3 the mark, 4 the format (1), 5 the kind, 6–7 the
+session, 8–11 free, **12–479 thirteen groups**, 480–507 free.
 
 ## 6 A group (36 B)
 
@@ -138,14 +139,14 @@ days; a unit that runs longer (a standing station) begins a new session, a new f
 wraps — every day or every file, as its profile says. A block's number, a u32 too, counts 512 B
 sectors: 2 TiB.
 
-Blocks follow as they fill, the streams interleaved; a reader sorts each stream by its first
-step. **A block may hold fewer steps than its stream allows** — its byte 1 says how many; the bytes
-past them are zeros; the stream's next block goes on from the next step, by its first step's
-number, so a part-filled block leaves no gap; a file may even be **taken up again** after a stop, its
-blocks going on from the last good one with the steps' numbers that the time elapsed gives — a
-jump in the numbers is a pause, with no data in it — a slow or irregular stream's block
-is written at least every few seconds (the profile says how often), so that a cut cell loses
-little. A file is read to its last block whose CRC holds.
+Blocks follow as they fill, the streams interleaved; a reader sorts each stream by its first step.
+**A block may hold fewer steps than its stream allows** — its byte 1 says how many; the bytes past
+them are zeros; the stream's next block goes on from the next step, by its first step's number, so a
+part-filled block leaves no gap; a file may even be **taken up again** after a stop, its blocks
+going on from the last good one with the steps' numbers that the time elapsed gives — a jump in the
+numbers is a pause, with no data in it — a slow or irregular stream's block is written at least
+every few seconds (the profile says how often), so that a cut cell loses little. A file is read to
+its last block whose CRC holds.
 
 ## 10 Left out, and why
 
@@ -166,8 +167,8 @@ Left to the profile — suggested in Appendix A. **A search by time needs no ind
 blocks are of one size and carry their first step's number, so a step is a binary search of some
 twenty reads.
 
-**Why at all:** MUF is not offered to the world as one more standard — it is Project-NIC's one way of
-writing on the units, so that one firmware writer, one reader and one viewer serve every project;
+**Why at all:** MUF is not offered to the world as one more standard — it is Project-NIC's one way
+of writing on the units, so that one firmware writer, one reader and one viewer serve every project;
 what leaves the projects is exported to the fields' own standards — CSV, ULog, miniSEED, IAGA-2002,
 EDF, C3D, GPX.
 
