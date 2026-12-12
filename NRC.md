@@ -32,8 +32,8 @@ in the series they serve.
    (CONST), or give up and write them as they are (RAW).
 2. **Keep the miss.** Write only the difference between the value and the guess, the residual.
 3. **Fold the sign.** 0, −1, +1, −2, +2 … become 0, 1, 2, 3, 4 …
-4. **Rice-code it.** Pick `k` for the next 32 residuals; each is written as `u >> k` ones and a zero,
-   then its `k` low bits.
+4. **Rice-code it.** Pick `k` for the next 32 residuals; each is written as `u >> k` ones and a
+   zero, then its `k` low bits.
 
 **An example** — a temperature series in hundredths of a degree, 16-bit: `2150 2151 2151 2153
 2152`. ORDER 1 keeps the misses `+1 0 +2 −1`, folded `2 0 4 1`. With `k` 1 they are written
@@ -55,8 +55,8 @@ Its parts and their order are the profile's (§7); NRC gives them two things to 
 
 ## 3 A series
 
-`n` values of `w` bits, `n` and `w` known to both sides from the profile. Nothing is written when `n`
-is 0. **Where the profile names a reference series**, one bit first: 1 — the series is coded as
+`n` values of `w` bits, `n` and `w` known to both sides from the profile. Nothing is written when
+`n` is 0. **Where the profile names a reference series**, one bit first: 1 — the series is coded as
 `xᵢ − yᵢ` modulo 2^w, `y` the reference series, of the same `n` and `w`, already decoded; 0 — as
 itself. Then a 3-bit mode:
 
@@ -74,9 +74,9 @@ itself. Then a 3-bit mode:
 the profile marks signed as a signed `w`-bit number, any other as unsigned — and forms the sum in
 64-bit signed integers, the shift `s` arithmetic.
 
-**A residual is taken modulo 2^w and read as a signed `w`-bit number**, so it always fits in `w` bits,
-and the decoder adds it back modulo 2^w. It is then folded to an unsigned number,
-`u = (r << 1) ⊕ (r >> (w − 1))` with an arithmetic shift.
+**A residual is taken modulo 2^w and read as a signed `w`-bit number**, so it always fits in `w`
+bits, and the decoder adds it back modulo 2^w. It is then folded to an unsigned number, `u = (r
+<< 1) ⊕ (r >> (w − 1))` with an arithmetic shift.
 
 **The residuals go in partitions of 32**, in order, the last one shorter. Each partition opens with
 a **5-bit parameter `k`**:
@@ -90,8 +90,8 @@ a **5-bit parameter `k`**:
 **The stream is a function of its input.** The decoder accepts any valid choice, but the coder
 makes exactly these, so every implementation writes the same bytes and a test compares them:
 
-- **Per partition**: the `k` from 0 to min(30, `w`) that writes the fewest bits, the smaller `k` on a
-  tie; the escape where it writes no more than that.
+- **Per partition**: the `k` from 0 to min(30, `w`) that writes the fewest bits, the smaller `k` on
+  a tie; the escape where it writes no more than that.
 - **The predictor**: the autocorrelation of the series for lags 0 … 8 summed exactly — a 32-bit
   value's products reach 2^64 and a long series' sums 2^80, so 64 bits overflow and 128 do not —
   and rounded to the nearest double, ties to even; the Levinson–Durbin recursion on it in IEEE-754
