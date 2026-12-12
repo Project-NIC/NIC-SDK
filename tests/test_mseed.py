@@ -34,7 +34,7 @@ def sample(n, axis):
 truth = {}                                                          # step → the three values
 for n in range(6000):
     if n == 2000:
-        w.skip(0, 250)                                              # a pause of 2,5 s
+        w.skip(0, 250)                                              # a pause of 2.5 s
     step = n + (250 if n >= 2000 else 0)
     vals = [sample(n, a) for a in range(3)]
     if n == 4500:

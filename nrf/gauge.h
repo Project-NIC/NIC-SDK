@@ -20,7 +20,7 @@ bool gauge_present(void);          /* the PMIC answered and the library runs */
 void gauge_service(void);          /* once a second */
 uint8_t gauge_pct(void);           /* the state of charge, 0–100 */
 uint16_t gauge_mv(void);           /* the cell's voltage */
-int16_t gauge_temp_centi(void);    /* the cell's temperature by its NTC, 0,01 °C */
+int16_t gauge_temp_centi(void);    /* the cell's temperature by its NTC, 0.01 °C */
 /* the cell empty: under its end voltage for ten seconds running — by its voltage, not by the
  * gauge's 0 %, which is only as good as the cell's model */
 bool gauge_empty(void);

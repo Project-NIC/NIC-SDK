@@ -23,6 +23,6 @@ if os.environ.get("BDV_SEC") and os.environ.get("BDV_MIN"):
         vals = [x / 100 for x in sec[c]]
         worst = max(abs(round(iaga._filt(gw, vals, 0, 60 * i), 2) - mins[c][i] / 100) for i in range(1, 1439))
         assert worst <= 0.0100001, (c, worst)
-    print("Budkov's minutes from its seconds: within 0,01 nT, its rounding")
+    print("Budkov's minutes from its seconds: within 0.01 nT, its rounding")
 else:
     print("BDV_SEC and BDV_MIN not set: Budkov's day skipped")
