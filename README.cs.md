@@ -13,11 +13,11 @@ jeden projekt, aby se to napsalo jednou a nikdy nekopírovalo: každý projekt s
 pevně ji drží.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-![Version: 0.5.3 — concept](https://img.shields.io/badge/version-0.5.3%20concept-blue.svg)
+![Version: 0.5.4 — concept](https://img.shields.io/badge/version-0.5.4%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Koncept 0.5.3:** formáty, jejich knihovny a nástroje jsou napsané a testy na počítači drží
+> ⚠️ **Koncept 0.5.4:** formáty, jejich knihovny a nástroje jsou napsané a testy na počítači drží
 > C a Python jeden proti druhému; moduly pro Nordic nRF54 a nPM1300 jsou sestavené jen pro
 > jednotku a na hardwaru neběžely.
 
@@ -38,7 +38,7 @@ vezme verzi a pevně ji drží.
 | [**Boot log**](BOOTLOG.md) | jeden záznam pro každou jednotku, 64 B na start, posledních 64 drží i bez napájení, všude čtený jako stejný text |
 | **Exporty** | MUF do CSV a GPX; MUF a MLF do miniSEED 2.4 a IAGA-2002 |
 | **Čtečka pro prohlížeč** | čtečka MUF pro stránku v prohlížeči, ve WebAssembly |
-| [**Moduly nRF**](NRF.md) | PMIC, dvoubarevné světlo a palivoměr baterie pro jednotku na Nordic nRF54 a nPM1300 |
+| [**Moduly nRF**](NRF.md) | PMIC, dvoubarevné světlo a palivoměr baterie pro jednotku na Nordic nRF54 a nPM1300; hlídání VBUS pro její MCUboot |
 
 ## Jak to funguje
 
@@ -84,7 +84,7 @@ Stránky jsou anglicky.
 | [`tools/nrcmeasure.py`](tools/nrcmeasure.py) | **NRC změřený proti Steim-2** na zaznamenaných řadách, miniSEED nebo IAGA-2002, pro každou délku segmentu a každý režim, `--ref` kóduje párové kanály jeden proti druhému — nástroj za `NRC.md` §8 |
 | [`BOOTLOG.md`](BOOTLOG.md) | **boot log**, jeden záznam pro každou jednotku — 64 B na start, posledních 64 drží i bez napájení: příčina resetu, firmware, každý krok startu s jeho časem a výsledkem, jak dlouho start trval, jak běh skončil a jeho poslední slova; tentýž záznam čtený jako tentýž text, start na řádek, v `BOOT.LOG` na disku jednotky i tím, kdo čte záznamy přes její spojení |
 | [`bootlog/bootlog.c`](bootlog/bootlog.c), [`bootlog/bootlog.h`](bootlog/bootlog.h), [`tools/bootlog.py`](tools/bootlog.py) | **záznam boot logu a jeho řádek**, dvojčata v C a Pythonu, stejné bajty: nový záznam, slovo kroku, záznam zabalený a přečtený s jeho CRC, místo v kruhu, řádek napsaný vlastními jmény jednotky; v C žádná alokace |
-| [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **pro jednotku na Nordic nRF54 a nPM1300**, na nRF Connect SDK: PMIC — jeho události, kabel, ship mode, větve napájení, konec nabíjení; dvoubarevné světlo na jeho budičích LED, s jeho vzory; palivoměr Nordic krmený každou sekundu, jeho stav drží jednotka. Sestavené jen pro jednotku, bez dvojčete v Pythonu; na hardwaru neběželo |
+| [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **pro jednotku na Nordic nRF54 a nPM1300**, na nRF Connect SDK: PMIC — jeho události, kabel, ship mode, větve napájení, konec nabíjení; dvoubarevné světlo na jeho budičích LED, s jeho vzory; palivoměr Nordic krmený každou sekundu, jeho stav drží jednotka; hlídání VBUS, kdy MCUboot čeká na příkaz na portu USB jen s připojeným kabelem. Sestavené jen pro jednotku, bez dvojčete v Pythonu; na hardwaru neběželo |
 | [`tests/`](tests/) | dvojčata držená proti sobě: soubor záznamníku 60 s při 1 kHz zapsaný v C i v Pythonu **stejný bajt po bajtu**, přečtený oběma čtečkami do **stejného CSV bajt po bajtu** a zkontrolovaný jeho obsah; trasa exportovaná do GPX oběma dvojčaty, stejná bajt po bajtu; vzorový soubor MLF zapsaný v C i v Pythonu stejný bajt po bajtu, každá řada přečtená zpět, náhodné řady poslané tam a zpět přes NRC; MUF a MLF do miniSEED a IAGA-2002, obě dvojčata stejné bajty, ObsPy čte záznamy, kde je nainstalované; oba kontejnery přečtené přes svá zrcadla se zničenou hlavou; `muf_view` sestavený pro prohlížeč i pro počítač stejné bajty, každý sloupec nejnižší a nejvyšší z kroků čtečky v Pythonu, sekunda z minuty přečtená přes index ve 237 blocích z 3565; záznamy boot logu zabalené v Pythonu a znovu v C stejné bajty, jejich řádky stejné bajty se jmény jednotky i bez nich, tabulka `BOOTLOG.md` sečtená na svých 64 B a její příklady řádky, které píše kód |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |
 

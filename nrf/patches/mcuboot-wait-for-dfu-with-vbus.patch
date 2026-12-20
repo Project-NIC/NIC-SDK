@@ -1,0 +1,44 @@
+diff --git a/boot/zephyr/main.c b/boot/zephyr/main.c
+index d9982f7..cf2a1c4 100644
+--- a/boot/zephyr/main.c
++++ b/boot/zephyr/main.c
+@@ -874,15 +874,27 @@ int main(void)
+ #endif
+ 
+ #ifdef CONFIG_BOOT_SERIAL_WAIT_FOR_DFU
++#ifdef CONFIG_VBUS_GATE
++    /* NIC-SDK's VBUS gate: the wait only with VBUS there, the port being USB;
++     * without it the image boots at once (NRF.md, The VBUS gate)
++     */
++    extern bool vbus_gate_wait_for_dfu(void);
++    const bool wait_for_dfu = vbus_gate_wait_for_dfu();
++#else
++    const bool wait_for_dfu = true;
++#endif
+     /* Initialize the boot console, so we can already fill up our buffers while
+      * waiting for the boot image check to finish. This image check, can take
+      * some time, so it's better to reuse thistime to already receive the
+      * initial mcumgr command(s) into our buffers
+      */
+-    rc = boot_console_init();
+     int timeout_in_ms = CONFIG_BOOT_SERIAL_WAIT_FOR_DFU_TIMEOUT;
+     uint32_t start = k_uptime_get_32();
+ 
++    if (wait_for_dfu) {
++        rc = boot_console_init();
++    }
++
+ #ifdef CONFIG_MCUBOOT_INDICATION_LED
+     io_led_set(1);
+ #endif
+@@ -914,7 +926,9 @@ int main(void)
+         /* at least one check if time was expired */
+         timeout_in_ms = 1;
+     }
+-    boot_serial_check_start(&boot_funcs,timeout_in_ms);
++    if (wait_for_dfu) {
++        boot_serial_check_start(&boot_funcs,timeout_in_ms);
++    }
+ 
+ #ifdef CONFIG_MCUBOOT_INDICATION_LED
+     io_led_set(0);

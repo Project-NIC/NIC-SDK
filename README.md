@@ -12,11 +12,11 @@
 uses, so that it is written once and never copied: each project takes a version and pins it.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-![Version: 0.5.3 — concept](https://img.shields.io/badge/version-0.5.3%20concept-blue.svg)
+![Version: 0.5.4 — concept](https://img.shields.io/badge/version-0.5.4%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Concept 0.5.3:** the formats, their libraries and their tools are written, and the tests
+> ⚠️ **Concept 0.5.4:** the formats, their libraries and their tools are written, and the tests
 > hold the C and the Python to each other on a computer; the modules for Nordic's nRF54 and
 > nPM1300 are built for a unit only and have not run on hardware.
 
@@ -37,7 +37,7 @@ no project; each project takes a version and pins it.
 | [**The boot log**](BOOTLOG.md) | one record for every unit, 64 B a start, the last 64 kept through power-off, read as the same text everywhere |
 | **The exporters** | MUF to CSV and GPX; MUF and MLF to miniSEED 2.4 and IAGA-2002 |
 | **The browser's reader** | MUF's reader for a page in the browser, in WebAssembly |
-| [**The nRF modules**](NRF.md) | the PMIC, the two-coloured light and the fuel gauge for a unit on Nordic's nRF54 and nPM1300 |
+| [**The nRF modules**](NRF.md) | the PMIC, the two-coloured light and the fuel gauge for a unit on Nordic's nRF54 and nPM1300; the VBUS gate for its MCUboot |
 
 ## How it works
 
@@ -85,7 +85,7 @@ The pages are in English.
 | [`tools/nrcmeasure.py`](tools/nrcmeasure.py) | **NRC measured against Steim-2** on recorded series, miniSEED or IAGA-2002, per segment length and per mode, `--ref` coding paired channels against each other — the tool behind `NRC.md` §8 |
 | [`BOOTLOG.md`](BOOTLOG.md) | **the boot log**, one record for every unit — 64 B a start, the last 64 kept through power-off: the reset's cause, the firmware, each step of the start with its time and result, how long the start took, how the run ended and its last words; the same record read as the same text, a start a line, in `BOOT.LOG` on the unit's disk and by whoever reads the records over its link |
 | [`bootlog/bootlog.c`](bootlog/bootlog.c), [`bootlog/bootlog.h`](bootlog/bootlog.h), [`tools/bootlog.py`](tools/bootlog.py) | **the boot log's record and its line**, twins in C and Python, the same bytes: a new record, a step's word, the record packed and read with its CRC, the ring's place, the line written with the unit's own names; no allocation in the C |
-| [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **for a unit on Nordic's nRF54 and nPM1300**, on the nRF Connect SDK: the PMIC — its events, the cable, ship mode, the rails, the charge's end; the two-coloured light on its LED drivers, with its patterns; Nordic's fuel gauge fed each second, its state the unit's to keep. Built for the unit only, no twin in Python; not run on hardware |
+| [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **for a unit on Nordic's nRF54 and nPM1300**, on the nRF Connect SDK: the PMIC — its events, the cable, ship mode, the rails, the charge's end; the two-coloured light on its LED drivers, with its patterns; Nordic's fuel gauge fed each second, its state the unit's to keep; the VBUS gate, MCUboot's wait for a command on the USB port only with the cable there. Built for the unit only, no twin in Python; not run on hardware |
 | [`tests/`](tests/) | the twins held to each other: a recorder's file of 60 s at 1 kHz written by the C and by the Python **the same byte for byte**, read by both readers to **the same CSV byte for byte**, and its content checked; a track exported to GPX by both twins, the same byte for byte; an MLF sample file written by the C and by the Python the same byte for byte, every series read back, random series round-tripped through NRC; MUF and MLF to miniSEED and IAGA-2002, the two twins the same bytes, ObsPy reading the records where it is installed; both containers read through their mirrors with the head destroyed; `muf_view` built for the browser and for the host the same bytes, each column the lowest and the highest of the Python reader's steps, a second of a minute read through the index in 237 blocks of 3565; the boot log's records packed by the Python and packed again by the C the same bytes, their lines the same bytes with a unit's names and with none, `BOOTLOG.md`'s table counted on to its 64 B and its examples the lines the code writes |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |
 

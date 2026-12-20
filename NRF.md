@@ -11,7 +11,8 @@
 ---
 
 Three modules for a unit built on the nRF Connect SDK with Nordic's nPM1300 as its power:
-**the PMIC**, **the light** and **the fuel gauge**. They stand on the SDK's own drivers, so
+**the PMIC**, **the light** and **the fuel gauge**; and one for its boot loader, MCUboot: **the
+VBUS gate**. They stand on the SDK's own drivers, so
 they are built for the unit only — no twin in Python and no test on a computer, unlike the rest
 of NIC-SDK. Built against nRF Connect SDK v3.4.2 for the nRF54LM20A; **not run on hardware**.
 
@@ -89,3 +90,20 @@ and temperature from the charger, told the charger's state and the cable's.
   gauge's 0 %, which is only as good as the cell's model.
 - `gauge_state` gives the library's state for the unit to keep, `GAUGE_STATE_MAX` bytes at the
   most: on the way off and now and then, given back at the next start.
+
+## The VBUS gate — `nrf/vbusgate/`, `nrf/patches/`
+
+**MCUboot's serial recovery on the USB port waits for a command only with the cable there.**
+MCUboot's own wait (`CONFIG_BOOT_SERIAL_WAIT_FOR_DFU`) runs at every start and has no hook, so a
+unit off the cable would stand still for its seconds each time; the gate asks the nRF54LM20A's USB
+regulator, VREGUSB, whether VBUS is in range (its datasheet v1.0, 5.9.1) — its event, or its state
+when VBUS was there before the start — and MCUboot brings the port up and waits only then.
+
+- `nrf/vbusgate/` — a Zephyr module built into MCUboot alone: `CONFIG_VBUS_GATE`, and
+  `vbus_gate_wait_for_dfu()`, which the patch calls. The unit's `sysbuild.cmake` names it:
+  `set(mcuboot_EXTRA_ZEPHYR_MODULES <NIC-SDK>/nrf/vbusgate CACHE INTERNAL "")`; its MCUboot's
+  configuration sets `CONFIG_VBUS_GATE=y` beside `CONFIG_BOOT_SERIAL_CDC_ACM` and
+  `CONFIG_BOOT_SERIAL_WAIT_FOR_DFU`.
+- `nrf/patches/` — the patch to MCUboot's `boot/zephyr/main.c`, against the nRF Connect SDK
+  v3.4.0's MCUboot, applied once in the workspace: `west patch -b <NIC-SDK>/nrf/patches -l
+  <NIC-SDK>/nrf/patches/patches.yml apply`. Without `CONFIG_VBUS_GATE` it changes nothing.

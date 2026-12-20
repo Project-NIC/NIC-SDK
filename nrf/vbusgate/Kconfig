@@ -1,0 +1,7 @@
+# NIC-SDK — the VBUS gate, built into MCUboot (NRF.md, The VBUS gate)
+config VBUS_GATE
+	bool "Wait for a serial-recovery command only with VBUS present"
+	help
+	  With VBUS present at start the recovery waits its seconds on the USB serial port;
+	  without it the image boots at once. VBUS is read from the nRF54LM20A's USB regulator.
+	  MCUboot asks through the patch in nrf/patches/, which the build needs applied.

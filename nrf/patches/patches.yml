@@ -1,0 +1,19 @@
+# NIC-SDK — the patch the nRF Connect SDK needs for the VBUS gate (NRF.md, The VBUS gate), applied
+# with west from the workspace:
+#
+#     west patch -b <NIC-SDK>/nrf/patches -l <NIC-SDK>/nrf/patches/patches.yml apply
+#
+# MCUboot's wait for a serial-recovery command asks whether to wait at all, which it has no hook
+# for; the gate answers from VBUS (nrf/vbusgate).
+patches:
+  - path: mcuboot-wait-for-dfu-with-vbus.patch
+    sha256sum: b83d37c2e5b886d617b45b37422fbddcc4e25a9c0037774798669ce51670efc4
+    module: mcuboot
+    author: NIC-SDK
+    email: none@example.invalid
+    date: 2026-12-20
+    upstreamable: true
+    comments: |
+      boot/zephyr/main.c: under CONFIG_BOOT_SERIAL_WAIT_FOR_DFU the console is brought up and the
+      wait run only when vbus_gate_wait_for_dfu() says so, with CONFIG_VBUS_GATE; without that
+      symbol nothing changes. Against nRF Connect SDK v3.4.0's MCUboot (ncs-v3.4.0).
