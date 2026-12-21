@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""NIC-SDK — MLF to miniSEED and IAGA-2002, the twins held to each other: python3 tests/test_mlf_export.py
+"""NIC-SDK — MLF to miniSEED, IAGA-2002 and CSV, the twins held to each other: python3 tests/test_mlf_export.py
 Two series of MLF files of the made-up profile X (tests/glue_example.*), written with the Python
 core — a seismometer at 100 Hz over two files, a magnetometer at 1 Hz over midnight; each segment
 raw or NRC, whichever is shorter, an even run where the records follow one another (its time
 once, in the segment) and each record with its time where not; the file's seconds 18 s ahead of UTC; a gap, a clipped sample,
 a late repair written in a later segment; the first file's header damaged, read through its
 mirror — exported by the C, built with the C glue, and by the Python with the Python glue: the
-same records, StationXML and IAGA-2002 byte for byte; the samples read back where they belong, the
-repair's value in place of the first, the field its own value at every filled minute."""
-import os, random, struct, subprocess, sys, tempfile
+same records, StationXML, IAGA-2002 and CSV byte for byte; the samples read back where they belong,
+the repair's value in place of the first, the field its own value at every filled minute."""
+import csv, datetime, os, random, struct, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.join(here, "..")
 tools = os.path.join(root, "tools")
 sys.path.insert(0, tools)
 sys.path.insert(0, here)
-import mlf, mseed, mlf2mseed, mlf2iaga, glue_example as glue
+import mlf, mseed, mlf2mseed, mlf2iaga, mlf2csv, glue_example as glue
 
 tmp = tempfile.mkdtemp()
 OFF = 18                                                            # the file's seconds less UTC
@@ -120,6 +120,23 @@ xml = open(p + ".xml").read()
 for want in ('startDate="2026-01-01T00:00:00Z"', "<Latitude>49.1234567</Latitude>", "Test &amp; Station"):
     if want not in xml: fails.append("the StationXML lacks " + want)
 print("miniSEED: %d files, %d samples read back, the repair and the gap in place" % (len(spaths), len(got)))
+
+exe = build(os.path.join(tools, "mlf2csv.c"))
+c, p = os.path.join(tmp, "c.csv"), os.path.join(tmp, "p.csv")
+subprocess.check_call([exe, c, "VELZ,VELN,VELE"] + spaths)
+mlf2csv.export(glue, p, "VELZ,VELN,VELE", spaths)
+if open(c, "rb").read() != open(p, "rb").read():
+    fails.append("CSV: the C's is not the Python's")
+rows = list(csv.reader(open(p, newline="")))
+if rows[0] != ["time", "VELZ", "VELN", "VELE"]: fails.append("CSV: the header %r" % rows[0])
+epoch = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+want = {(epoch + datetime.timedelta(microseconds=10000 * i)).strftime("%Y-%m-%dT%H:%M:%S.%fZ"):
+        str(v) for i, (v, q) in truth.items()}
+if {r[0]: r[1] for r in rows[1:]} != want or len(rows) - 1 != len(want):
+    fails.append("CSV: the rows read back are not the samples written, the repair in place")
+if any("" in r for r in rows[1:]):
+    fails.append("CSV: an empty cell where every channel has its sample")
+print("CSV: %d rows, the times on the grid, the repair and the gap in place" % (len(rows) - 1))
 
 # ---------------------------------------------------------------- the magnetometer: 1 Hz over midnight
 M0 = 1767225600 + 22 * 3600 + 1800 + OFF                            # 22:30 UTC
