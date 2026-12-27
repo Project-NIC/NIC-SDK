@@ -27,6 +27,36 @@ and MLF, the codec NRC, the boot log, the exporters to CSV, GPX, miniSEED and IA
 for a page in the browser, and the modules for a unit on Nordic's nRF54 and nPM1300. The SDK names
 no project; each project takes a version and pins it.
 
+## Do you know this?
+
+The formats are young, so an answer can still change them. One sentence is enough. GitHub needs an
+account, e-mail does not.
+
+- **Do you record from a small device to a card?** In what format, and what annoys you about it?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20record%20from%20a%20small%20device%20to%20a%20card%3F&body=Do%20you%20record%20from%20a%20small%20device%20to%20a%20card%3F%20In%20what%20format%2C%20and%20what%20annoys%20you%20about%20it%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20record%20from%20a%20small%20device%20to%20a%20card%3F&body=Do%20you%20record%20from%20a%20small%20device%20to%20a%20card%3F%20In%20what%20format%2C%20and%20what%20annoys%20you%20about%20it%3F%0A%0AAnswer%3A%20)
+- **Do you open measured data in another program?** Which converter do you miss: ULog, EDF, C3D,
+  or something else?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20open%20measured%20data%20in%20another%20program%3F&body=Do%20you%20open%20measured%20data%20in%20another%20program%3F%20Which%20converter%20do%20you%20miss%3A%20ULog%2C%20EDF%2C%20C3D%2C%20or%20something%20else%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20open%20measured%20data%20in%20another%20program%3F&body=Do%20you%20open%20measured%20data%20in%20another%20program%3F%20Which%20converter%20do%20you%20miss%3A%20ULog%2C%20EDF%2C%20C3D%2C%20or%20something%20else%3F%0A%0AAnswer%3A%20)
+- **Do you have a long series of measurements?** May we try our lossless codec on it?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20have%20a%20long%20series%20of%20measurements%3F&body=Do%20you%20have%20a%20long%20series%20of%20measurements%3F%20May%20we%20try%20our%20lossless%20codec%20on%20it%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20have%20a%20long%20series%20of%20measurements%3F&body=Do%20you%20have%20a%20long%20series%20of%20measurements%3F%20May%20we%20try%20our%20lossless%20codec%20on%20it%3F%0A%0AAnswer%3A%20)
+
+<details>
+<summary><b>More questions</b></summary>
+
+- **Have you lost data to a power cut?** What could still be read from the card?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Have%20you%20lost%20data%20to%20a%20power%20cut%3F&body=Have%20you%20lost%20data%20to%20a%20power%20cut%3F%20What%20could%20still%20be%20read%20from%20the%20card%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Have%20you%20lost%20data%20to%20a%20power%20cut%3F&body=Have%20you%20lost%20data%20to%20a%20power%20cut%3F%20What%20could%20still%20be%20read%20from%20the%20card%3F%0A%0AAnswer%3A%20)
+- **Have you opened old data after years?** Which piece of information was missing from the file?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Have%20you%20opened%20old%20data%20after%20years%3F&body=Have%20you%20opened%20old%20data%20after%20years%3F%20Which%20piece%20of%20information%20was%20missing%20from%20the%20file%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Have%20you%20opened%20old%20data%20after%20years%3F&body=Have%20you%20opened%20old%20data%20after%20years%3F%20Which%20piece%20of%20information%20was%20missing%20from%20the%20file%3F%0A%0AAnswer%3A%20)
+- **Do you read measured data with a program of your own?** In which language? We have C and
+  Python.
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20read%20measured%20data%20with%20a%20program%20of%20your%20own%3F&body=Do%20you%20read%20measured%20data%20with%20a%20program%20of%20your%20own%3F%20In%20which%20language%3F%20We%20have%20C%20and%20Python.%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20read%20measured%20data%20with%20a%20program%20of%20your%20own%3F&body=Do%20you%20read%20measured%20data%20with%20a%20program%20of%20your%20own%3F%20In%20which%20language%3F%20We%20have%20C%20and%20Python.%0A%0AAnswer%3A%20)
+- **Do you look through long records?** What do you want to see first when the file opens?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20look%20through%20long%20records%3F&body=Do%20you%20look%20through%20long%20records%3F%20What%20do%20you%20want%20to%20see%20first%20when%20the%20file%20opens%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20look%20through%20long%20records%3F&body=Do%20you%20look%20through%20long%20records%3F%20What%20do%20you%20want%20to%20see%20first%20when%20the%20file%20opens%3F%0A%0AAnswer%3A%20)
+- **Do you hand over data as miniSEED or IAGA-2002?** What has an archive sent them back for?
+  → [answer on GitHub](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Do%20you%20hand%20over%20data%20as%20miniSEED%20or%20IAGA-2002%3F&body=Do%20you%20hand%20over%20data%20as%20miniSEED%20or%20IAGA-2002%3F%20What%20has%20an%20archive%20sent%20them%20back%20for%3F%0A%0AAnswer%3A%20) · [by e-mail](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Do%20you%20hand%20over%20data%20as%20miniSEED%20or%20IAGA-2002%3F&body=Do%20you%20hand%20over%20data%20as%20miniSEED%20or%20IAGA-2002%3F%20What%20has%20an%20archive%20sent%20them%20back%20for%3F%0A%0AAnswer%3A%20)
+
+</details>
+
 ## The parts
 
 | part | what it is |

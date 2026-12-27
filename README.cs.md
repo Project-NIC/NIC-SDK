@@ -28,6 +28,35 @@ kodek NRC, boot log, exporty do CSV, GPX, miniSEED a IAGA-2002, čtečka pro str
 a moduly pro jednotku na Nordic nRF54 a nPM1300. SDK nejmenuje žádný projekt; každý projekt si
 vezme verzi a pevně ji drží.
 
+## Víte to?
+
+Formáty jsou mladé, takže je odpověď ještě může změnit. Stačí jedna věta. GitHub chce účet, e-mail
+ne.
+
+- **Ukládáte data z malého zařízení na kartu?** V jakém formátu a co vás na něm štve?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Ukl%C3%A1d%C3%A1te%20data%20z%20mal%C3%A9ho%20za%C5%99%C3%ADzen%C3%AD%20na%20kartu%3F&body=Ukl%C3%A1d%C3%A1te%20data%20z%20mal%C3%A9ho%20za%C5%99%C3%ADzen%C3%AD%20na%20kartu%3F%20V%20jak%C3%A9m%20form%C3%A1tu%20a%20co%20v%C3%A1s%20na%20n%C4%9Bm%20%C5%A1tve%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Ukl%C3%A1d%C3%A1te%20data%20z%20mal%C3%A9ho%20za%C5%99%C3%ADzen%C3%AD%20na%20kartu%3F&body=Ukl%C3%A1d%C3%A1te%20data%20z%20mal%C3%A9ho%20za%C5%99%C3%ADzen%C3%AD%20na%20kartu%3F%20V%20jak%C3%A9m%20form%C3%A1tu%20a%20co%20v%C3%A1s%20na%20n%C4%9Bm%20%C5%A1tve%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Otevíráte naměřená data v jiném programu?** Který převod vám chybí: ULog, EDF, C3D, nebo něco
+  jiného?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Otev%C3%ADr%C3%A1te%20nam%C4%9B%C5%99en%C3%A1%20data%20v%20jin%C3%A9m%20programu%3F&body=Otev%C3%ADr%C3%A1te%20nam%C4%9B%C5%99en%C3%A1%20data%20v%20jin%C3%A9m%20programu%3F%20Kter%C3%BD%20p%C5%99evod%20v%C3%A1m%20chyb%C3%AD%3A%20ULog%2C%20EDF%2C%20C3D%2C%20nebo%20n%C4%9Bco%20jin%C3%A9ho%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Otev%C3%ADr%C3%A1te%20nam%C4%9B%C5%99en%C3%A1%20data%20v%20jin%C3%A9m%20programu%3F&body=Otev%C3%ADr%C3%A1te%20nam%C4%9B%C5%99en%C3%A1%20data%20v%20jin%C3%A9m%20programu%3F%20Kter%C3%BD%20p%C5%99evod%20v%C3%A1m%20chyb%C3%AD%3A%20ULog%2C%20EDF%2C%20C3D%2C%20nebo%20n%C4%9Bco%20jin%C3%A9ho%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Máte dlouhou řadu měření?** Můžeme na ní vyzkoušet svou bezeztrátovou kompresi?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20M%C3%A1te%20dlouhou%20%C5%99adu%20m%C4%9B%C5%99en%C3%AD%3F&body=M%C3%A1te%20dlouhou%20%C5%99adu%20m%C4%9B%C5%99en%C3%AD%3F%20M%C5%AF%C5%BEeme%20na%20n%C3%AD%20vyzkou%C5%A1et%20svou%20bezeztr%C3%A1tovou%20kompresi%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20M%C3%A1te%20dlouhou%20%C5%99adu%20m%C4%9B%C5%99en%C3%AD%3F&body=M%C3%A1te%20dlouhou%20%C5%99adu%20m%C4%9B%C5%99en%C3%AD%3F%20M%C5%AF%C5%BEeme%20na%20n%C3%AD%20vyzkou%C5%A1et%20svou%20bezeztr%C3%A1tovou%20kompresi%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+
+<details>
+<summary><b>Další otázky</b></summary>
+
+- **Přišli jste o data, když vypadlo napájení?** Co z karty ještě šlo přečíst?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20P%C5%99i%C5%A1li%20jste%20o%20data%2C%20kdy%C5%BE%20vypadlo%20nap%C3%A1jen%C3%AD%3F&body=P%C5%99i%C5%A1li%20jste%20o%20data%2C%20kdy%C5%BE%20vypadlo%20nap%C3%A1jen%C3%AD%3F%20Co%20z%20karty%20je%C5%A1t%C4%9B%20%C5%A1lo%20p%C5%99e%C4%8D%C3%ADst%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20P%C5%99i%C5%A1li%20jste%20o%20data%2C%20kdy%C5%BE%20vypadlo%20nap%C3%A1jen%C3%AD%3F&body=P%C5%99i%C5%A1li%20jste%20o%20data%2C%20kdy%C5%BE%20vypadlo%20nap%C3%A1jen%C3%AD%3F%20Co%20z%20karty%20je%C5%A1t%C4%9B%20%C5%A1lo%20p%C5%99e%C4%8D%C3%ADst%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Otevřeli jste po letech stará data?** Který údaj v souboru chyběl?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Otev%C5%99eli%20jste%20po%20letech%20star%C3%A1%20data%3F&body=Otev%C5%99eli%20jste%20po%20letech%20star%C3%A1%20data%3F%20Kter%C3%BD%20%C3%BAdaj%20v%20souboru%20chyb%C4%9Bl%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Otev%C5%99eli%20jste%20po%20letech%20star%C3%A1%20data%3F&body=Otev%C5%99eli%20jste%20po%20letech%20star%C3%A1%20data%3F%20Kter%C3%BD%20%C3%BAdaj%20v%20souboru%20chyb%C4%9Bl%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Čtete naměřená data vlastním programem?** V jakém jazyce? Máme C a Python.
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20%C4%8Ctete%20nam%C4%9B%C5%99en%C3%A1%20data%20vlastn%C3%ADm%20programem%3F&body=%C4%8Ctete%20nam%C4%9B%C5%99en%C3%A1%20data%20vlastn%C3%ADm%20programem%3F%20V%20jak%C3%A9m%20jazyce%3F%20M%C3%A1me%20C%20a%20Python.%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20%C4%8Ctete%20nam%C4%9B%C5%99en%C3%A1%20data%20vlastn%C3%ADm%20programem%3F&body=%C4%8Ctete%20nam%C4%9B%C5%99en%C3%A1%20data%20vlastn%C3%ADm%20programem%3F%20V%20jak%C3%A9m%20jazyce%3F%20M%C3%A1me%20C%20a%20Python.%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Prohlížíte si dlouhé záznamy?** Co chcete po otevření souboru vidět jako první?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Prohl%C3%AD%C5%BE%C3%ADte%20si%20dlouh%C3%A9%20z%C3%A1znamy%3F&body=Prohl%C3%AD%C5%BE%C3%ADte%20si%20dlouh%C3%A9%20z%C3%A1znamy%3F%20Co%20chcete%20po%20otev%C5%99en%C3%AD%20souboru%20vid%C4%9Bt%20jako%20prvn%C3%AD%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20Prohl%C3%AD%C5%BE%C3%ADte%20si%20dlouh%C3%A9%20z%C3%A1znamy%3F&body=Prohl%C3%AD%C5%BE%C3%ADte%20si%20dlouh%C3%A9%20z%C3%A1znamy%3F%20Co%20chcete%20po%20otev%C5%99en%C3%AD%20souboru%20vid%C4%9Bt%20jako%20prvn%C3%AD%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+- **Předáváte data ve formátu miniSEED nebo IAGA-2002?** Kvůli čemu vám je archiv vrátil?
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20P%C5%99ed%C3%A1v%C3%A1te%20data%20ve%20form%C3%A1tu%20miniSEED%20nebo%20IAGA-2002%3F&body=P%C5%99ed%C3%A1v%C3%A1te%20data%20ve%20form%C3%A1tu%20miniSEED%20nebo%20IAGA-2002%3F%20Kv%C5%AFli%20%C4%8Demu%20v%C3%A1m%20je%20archiv%20vr%C3%A1til%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20) · [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20P%C5%99ed%C3%A1v%C3%A1te%20data%20ve%20form%C3%A1tu%20miniSEED%20nebo%20IAGA-2002%3F&body=P%C5%99ed%C3%A1v%C3%A1te%20data%20ve%20form%C3%A1tu%20miniSEED%20nebo%20IAGA-2002%3F%20Kv%C5%AFli%20%C4%8Demu%20v%C3%A1m%20je%20archiv%20vr%C3%A1til%3F%0A%0AOdpov%C4%9B%C4%8F%3A%20)
+
+</details>
+
 ## Části
 
 | část | co to je |
