@@ -42,6 +42,11 @@ int muf_stream_index(const struct muf_reader *r, uint8_t kind);
 /* A value of a step, its group's k-th, raw (as a double) and physical. */
 double muf_raw(const struct muf_reader *r, const struct muf_group *g, const uint8_t *step, unsigned k);
 double muf_physical(const struct muf_reader *r, const struct muf_group *g, const uint8_t *step, unsigned k);
+/* A raw value of a group made physical: (raw + add) × mantissa × 10^exp10. */
+double muf_scaled(const struct muf_group *g, double raw);
+/* A raw value that stands for none measured (MUF.md §6): a signed type's least, an unsigned one's
+ * greatest, a float's NaN. */
+int muf_missing(const struct muf_group *g, double raw);
 /* A group's byte offset in its stream's step (the groups in the order of their first). */
 unsigned muf_group_offset(const struct muf_reader *r, const struct muf_group *g);
 

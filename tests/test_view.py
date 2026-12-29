@@ -110,5 +110,25 @@ for g, k, frm, to, cols, what in windows:
     if to - frm <= 1000:
         check(read < total // 10, what + ": read through the index, not from the start")
 
+# a value missing (MUF.md §6): its column empty, not a line drawn down to the least number
+import mufwrite  # noqa: E402
+
+gaps, blocks = os.path.join(tmp, "gaps.muf"), []
+least = {"h": -2 ** 15, "H": 2 ** 16 - 1, "f": math.nan}
+w = mufwrite.Writer(blocks.append, dict(letter="X", session=1, unit=1, chip=0, fw=(0, 0, 0), time_source=0,
+                                        start_us=0, tz_q=0, name="gaps"), [(0x10, 100000, 60, 8, 0)],
+                    [dict(stream=0x10, first=i, count=1, type=t, exp10=-1, mantissa=1, name=t, unit="V")
+                     for i, t in enumerate(least)])
+for n in range(300):
+    w.step(0, struct.pack("<hHf", *[least[t] if (n + i) % 7 == 0 else n for i, t in enumerate(least)]))
+w.end(16)
+open(gaps, "wb").write(b"".join(bytes(b) for b in blocks))
+for g, t in enumerate(least):
+    out = os.path.join(tmp, "gap")
+    run(node + [gaps, out, str(g), "0", "0", "300", "300"])
+    vals = struct.unpack("<600d", open(out, "rb").read())
+    want = [math.nan if (n + g) % 7 == 0 else n * 0.1 for n in range(300)]
+    check(same(vals[:300], want) and same(vals[300:], want), f"type {t}: a missing value's column empty")
+
 print("all good" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

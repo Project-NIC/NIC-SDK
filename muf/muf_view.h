@@ -9,6 +9,7 @@
 #include "muf_read.h"
 
 #define VIEW_COLS 4096u
+#define VIEW_VALUES 3u
 
 /* The caller's read, given by the page (imported) or by the host: the file's block at index,
  * counted from 0. 0 read, 1 past the end, <0 an error. */
@@ -32,9 +33,12 @@ uint32_t view_steps(unsigned g);
 
 /* A group's k-th value over its stream's steps [from, to), in cols columns (at most VIEW_COLS):
  * view_lo()[c] and view_hi()[c] the lowest and highest physical value of the steps in column c,
- * NaN where none falls; one column a step gives the values themselves, as doubles — a latitude
- * kept to the millimetre. Returns the steps drawn, <0 an error. */
+ * NaN where none falls or its value is missing; one column a step gives the values themselves, as
+ * doubles — a latitude kept to the millimetre. Returns the steps drawn, <0 an error. */
 int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned cols);
+/* The same for n values from the k-th, at most VIEW_VALUES, with the file read once: the i-th one's
+ * columns stand at view_lo() + i × VIEW_COLS and view_hi() + i × VIEW_COLS. */
+int view_envelopes(unsigned g, unsigned k, unsigned n, uint32_t from, uint32_t to, unsigned cols);
 double *view_lo(void);
 double *view_hi(void);
 uint32_t view_blocks_read(void);           /* the blocks the last envelope read */

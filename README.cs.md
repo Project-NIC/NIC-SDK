@@ -13,20 +13,20 @@ jeden projekt, aby se to napsalo jednou a nikdy nekopírovalo: každý projekt s
 pevně ji drží.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-![Version: 0.5.4 — concept](https://img.shields.io/badge/version-0.5.4%20concept-blue.svg)
+![Version: 0.5.5 — concept](https://img.shields.io/badge/version-0.5.5%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Koncept 0.5.4:** formáty, jejich knihovny a nástroje jsou napsané a testy na počítači drží
+> ⚠️ **Koncept 0.5.5:** formáty, jejich knihovny a nástroje jsou napsané a testy na počítači drží
 > C a Python jeden proti druhému; moduly pro Nordic nRF54 a nPM1300 jsou sestavené jen pro
 > jednotku a na hardwaru neběžely.
 
 ## Co to je
 
 Knihovny, formáty a nástroje, které používá víc než jeden projekt: formáty záznamu MUF a MLF,
-kodek NRC, boot log, exporty do CSV, GPX, miniSEED a IAGA-2002, čtečka pro stránku v prohlížeči
-a moduly pro jednotku na Nordic nRF54 a nPM1300. SDK nejmenuje žádný projekt; každý projekt si
-vezme verzi a pevně ji drží.
+kodek NRC, boot log, exporty do CSV, GPX, miniSEED a IAGA-2002, čtečka pro stránku v prohlížeči,
+průzkumník souborů VMFE a moduly pro jednotku na Nordic nRF54 a nPM1300. SDK nejmenuje žádný
+projekt; každý projekt si vezme verzi a pevně ji drží.
 
 ## Víte to?
 
@@ -67,6 +67,7 @@ ne.
 | [**Boot log**](BOOTLOG.md) | jeden záznam pro každou jednotku, 64 B na start, posledních 64 drží i bez napájení, všude čtený jako stejný text |
 | **Exporty** | MUF a MLF do CSV; MUF do GPX; MUF a MLF do miniSEED 2.4 a IAGA-2002 |
 | **Čtečka pro prohlížeč** | čtečka MUF pro stránku v prohlížeči, ve WebAssembly |
+| [**VMFE**](VMFE.md) | Volkov Matroshka File Explorer: jedna stránka HTML, která v prohlížeči otevírá složky a soubory MUF a MLF, hodnoty záznamu kreslí a zapisuje je jako CSV nebo SQLite |
 | [**Moduly nRF**](NRF.md) | PMIC, dvoubarevné světlo a palivoměr baterie pro jednotku na Nordic nRF54 a nPM1300; hlídání VBUS pro její MCUboot |
 
 ## Jak to funguje
@@ -96,8 +97,9 @@ Stránky jsou anglicky.
 | [`MUF.md`](MUF.md) | **MUF**, formát záznamu — bloky o velikosti sektoru, každý se svým CRC; proudy každý svou rychlostí; každý proud a hodnota popsané v hlavě souboru; profil na jeho jádru pro každé zařízení |
 | [`muf/muf.c`](muf/muf.c), [`muf/muf.h`](muf/muf.h) | **zapisovač MUF v C**, pro každou jednotku: hlava a její pokračování, tabulka sady, konstanty, bloky každého proudu, jak se plní, pauzy jako skoky v krocích, index po každých 200 číslovaných blocích, konec |
 | [`muf/muf_read.c`](muf/muf_read.c), [`muf/muf_read.h`](muf/muf_read.h) | **čtečka MUF v C**: přes callback — soubor, buffer, prohlížeč — CRC každého bloku, hlava a její skupiny, hodnoty surové i fyzikální, každé typové písmeno |
-| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **čtečka MUF pro stránku v prohlížeči** (WebAssembly, 13 kB po odstranění symbolů): skupiny záznamu a jejich kroky, hodnota skupiny v okně nakreslená, jak ji kreslí osciloskop — každý sloupec pixelů její nejnižší a nejvyšší; okno nalezené binárním hledáním v indexových blocích, takže dlouhý záznam se čte tam, kde se ukazuje; bloky předává stránka na žádost modulu |
+| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **čtečka MUF pro stránku v prohlížeči** (WebAssembly, 14 kB po odstranění symbolů): skupiny záznamu a jejich kroky, hodnota skupiny v okně nakreslená, jak ji kreslí osciloskop — každý sloupec pixelů její nejnižší a nejvyšší, chybějící hodnota vynechaná; až tři hodnoty jedním čtením souboru; okno nalezené binárním hledáním v indexových blocích, takže dlouhý záznam se čte tam, kde se ukazuje; bloky předává stránka na žádost modulu |
 | [`tools/muf_view.mjs`](tools/muf_view.mjs) | `muf_view.wasm` spuštěný v Node, volání stránky udělaná tak, jak je dělá stránka |
+| [`VMFE.md`](VMFE.md), [`vmfe/`](vmfe/) | **VMFE**, Volkov Matroshka File Explorer — jeden soubor HTML otevřený v prohlížeči, nic se neinstaluje a nic se neposílá: dva panely nad složkami počítače a nad tím, co je v souborech MUF a MLF; hodnoty záznamu vypsané s časem, nakreslené, zkontrolované na poškození a zapsané jako CSV nebo SQLite; části souboru MLF vypsané; soubory se kopírují, přesouvají, přejmenovávají a mažou; v pěti jazycích |
 | [`tools/muf2csv.c`](tools/muf2csv.c) | MUF do CSV v C, soubor na proud |
 | [`tools/mufwrite.py`](tools/mufwrite.py), [`tools/muf.py`](tools/muf.py) | **zapisovač a čtečka v Pythonu** — dvojčata C, zkoušená na počítači bez překladu; čtečka kontroluje index a zapisuje CSV |
 | [`tools/muf2gpx.c`](tools/muf2gpx.c), [`tools/muf2gpx.py`](tools/muf2gpx.py) | **MUF do GPX**, dvojčata v C a Pythonu, stejné bajty: poloha nalezená podle svého popisu — dvě hodnoty ve stupních, výška v metrech — čas každého bodu ze startu hlavy a rychlosti proudu, chybějící fix vynechaný |
@@ -115,13 +117,14 @@ Stránky jsou anglicky.
 | [`BOOTLOG.md`](BOOTLOG.md) | **boot log**, jeden záznam pro každou jednotku — 64 B na start, posledních 64 drží i bez napájení: příčina resetu, firmware, každý krok startu s jeho časem a výsledkem, jak dlouho start trval, jak běh skončil a jeho poslední slova; tentýž záznam čtený jako tentýž text, start na řádek, v `BOOT.LOG` na disku jednotky i tím, kdo čte záznamy přes její spojení |
 | [`bootlog/bootlog.c`](bootlog/bootlog.c), [`bootlog/bootlog.h`](bootlog/bootlog.h), [`tools/bootlog.py`](tools/bootlog.py) | **záznam boot logu a jeho řádek**, dvojčata v C a Pythonu, stejné bajty: nový záznam, slovo kroku, záznam zabalený a přečtený s jeho CRC, místo v kruhu, řádek napsaný vlastními jmény jednotky; v C žádná alokace |
 | [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **pro jednotku na Nordic nRF54 a nPM1300**, na nRF Connect SDK: PMIC — jeho události, kabel, ship mode, větve napájení, konec nabíjení; dvoubarevné světlo na jeho budičích LED, s jeho vzory; palivoměr Nordic krmený každou sekundu, jeho stav drží jednotka; hlídání VBUS, kdy MCUboot čeká na příkaz na portu USB jen s připojeným kabelem. Sestavené jen pro jednotku, bez dvojčete v Pythonu; na hardwaru neběželo |
-| [`tests/`](tests/) | dvojčata držená proti sobě: soubor záznamníku 60 s při 1 kHz zapsaný v C i v Pythonu **stejný bajt po bajtu**, přečtený oběma čtečkami do **stejného CSV bajt po bajtu** a zkontrolovaný jeho obsah; trasa exportovaná do GPX oběma dvojčaty, stejná bajt po bajtu; vzorový soubor MLF zapsaný v C i v Pythonu stejný bajt po bajtu, každá řada přečtená zpět, náhodné řady poslané tam a zpět přes NRC; MUF a MLF do miniSEED a IAGA-2002 a MLF do CSV, obě dvojčata stejné bajty, ObsPy čte záznamy, kde je nainstalované; oba kontejnery přečtené přes svá zrcadla se zničenou hlavou; `muf_view` sestavený pro prohlížeč i pro počítač stejné bajty, každý sloupec nejnižší a nejvyšší z kroků čtečky v Pythonu, sekunda z minuty přečtená přes index ve 237 blocích z 3565; záznamy boot logu zabalené v Pythonu a znovu v C stejné bajty, jejich řádky stejné bajty se jmény jednotky i bez nich, tabulka `BOOTLOG.md` sečtená na svých 64 B a její příklady řádky, které píše kód |
+| [`tests/`](tests/) | dvojčata držená proti sobě: soubor záznamníku 60 s při 1 kHz zapsaný v C i v Pythonu **stejný bajt po bajtu**, přečtený oběma čtečkami do **stejného CSV bajt po bajtu** a zkontrolovaný jeho obsah; trasa exportovaná do GPX oběma dvojčaty, stejná bajt po bajtu; vzorový soubor MLF zapsaný v C i v Pythonu stejný bajt po bajtu, každá řada přečtená zpět, náhodné řady poslané tam a zpět přes NRC; MUF a MLF do miniSEED a IAGA-2002 a MLF do CSV, obě dvojčata stejné bajty, ObsPy čte záznamy, kde je nainstalované; oba kontejnery přečtené přes svá zrcadla se zničenou hlavou; `muf_view` sestavený pro prohlížeč i pro počítač stejné bajty, každý sloupec nejnižší a nejvyšší z kroků čtečky v Pythonu, sekunda z minuty přečtená přes index ve 237 blocích z 3565; motor VMFE spuštěný v Node: jeho surové CSV stejná tabulka jako z `muf2csv`, jeho CSV a soubor SQLite hodnoty čtečky v Pythonu, části souboru MLF tak, jak je dává čtečka v Pythonu, jeho texty úplné v pěti jazycích, stránka projitá klávesami v Chromiu, kde je Playwright; záznamy boot logu zabalené v Pythonu a znovu v C stejné bajty, jejich řádky stejné bajty se jmény jednotky i bez nich, tabulka `BOOTLOG.md` sečtená na svých 64 B a její příklady řádky, které píše kód |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | jak přichází změna |
 
 Spuštění testů: `python3 tests/test_muf.py`, `test_gpx.py`, `test_mlf.py`, `test_mseed.py`,
-`test_iaga.py`, `test_mlf_export.py`, `test_bootlog.py` (překladač C a Python 3) a `test_view.py`
-(k tomu clang s libc WASI a Node); `test_iaga_reference.py` drží filtry proti SciPy a s
-nastavenými `BDV_SEC` a `BDV_MIN` vlastní minuty Budkova proti jeho sekundám.
+`test_iaga.py`, `test_mlf_export.py`, `test_bootlog.py` (překladač C a Python 3), `test_vmfe.py`
+(k tomu Node) a `test_view.py` (k tomu clang s libc WASI a Node); `test_iaga_reference.py` drží
+filtry proti SciPy a s nastavenými `BDV_SEC` a `BDV_MIN` vlastní minuty Budkova proti jeho
+sekundám.
 
 **Řady, na kterých byl změřen `NRC.md`**, jsou otevřená data, stažená tak, jak jsou:
 
@@ -140,8 +143,8 @@ pole nejmenší celobajtová šířka, do které se její hodnoty vejdou.
 
 ## Co je otevřené
 
-Další exporty — ULog, EDF, C3D — a prohlížeč, každý, až ho některý projekt bude potřebovat. Moduly
-nRF čekají na jednotku na stole.
+Další exporty — ULog, EDF, C3D — každý, až ho některý projekt bude potřebovat. Moduly nRF čekají
+na jednotku na stole.
 
 Software pod licencí MIT, viz [LICENSE](LICENSE).
 

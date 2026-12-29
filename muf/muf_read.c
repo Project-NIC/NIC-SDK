@@ -178,7 +178,7 @@ int muf_next(struct muf_reader *r, struct muf_block *b)
 		if (e) {
 			return e;
 		}
-		if (zeros(b->raw) || (good(b->raw) && memcmp(b->raw, "MUF", 3) == 0)) {
+		if (zeros(b->raw) || (memcmp(b->raw, "MUF", 3) == 0 && good(b->raw))) {
 			continue;        /* the room unwritten, or the head's mirror */
 		}
 		if (!good(b->raw)) {
@@ -249,9 +249,29 @@ double muf_raw(const struct muf_reader *r, const struct muf_group *g, const uint
 	}
 }
 
-double muf_physical(const struct muf_reader *r, const struct muf_group *g, const uint8_t *step, unsigned k)
+double muf_scaled(const struct muf_group *g, double raw)
 {
 	double m = g->mantissa ? g->mantissa : 1;
 
-	return (muf_raw(r, g, step, k) + g->add) * m * pow(10.0, g->exp10);
+	return (raw + g->add) * m * pow(10.0, g->exp10);
+}
+
+double muf_physical(const struct muf_reader *r, const struct muf_group *g, const uint8_t *step, unsigned k)
+{
+	return muf_scaled(g, muf_raw(r, g, step, k));
+}
+
+int muf_missing(const struct muf_group *g, double raw)
+{
+	switch (g->type) {
+	case 'b': return raw == -128.0;
+	case 'h': return raw == -32768.0;
+	case 'i': return raw == -2147483648.0;
+	case 'q': return raw == -9223372036854775808.0;
+	case 'B': return raw == 255.0;
+	case 'H': return raw == 65535.0;
+	case 'I': return raw == 4294967295.0;
+	case 'Q': return raw == 18446744073709551616.0;   /* 2^64 − 1 as a double */
+	default: return isnan(raw);
+	}
 }

@@ -12,11 +12,11 @@
 uses, so that it is written once and never copied: each project takes a version and pins it.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-![Version: 0.5.4 — concept](https://img.shields.io/badge/version-0.5.4%20concept-blue.svg)
+![Version: 0.5.5 — concept](https://img.shields.io/badge/version-0.5.5%20concept-blue.svg)
 
 </div>
 
-> ⚠️ **Concept 0.5.4:** the formats, their libraries and their tools are written, and the tests
+> ⚠️ **Concept 0.5.5:** the formats, their libraries and their tools are written, and the tests
 > hold the C and the Python to each other on a computer; the modules for Nordic's nRF54 and
 > nPM1300 are built for a unit only and have not run on hardware.
 
@@ -24,8 +24,8 @@ uses, so that it is written once and never copied: each project takes a version 
 
 The libraries, the formats and the tools that more than one project uses: the record formats MUF
 and MLF, the codec NRC, the boot log, the exporters to CSV, GPX, miniSEED and IAGA-2002, a reader
-for a page in the browser, and the modules for a unit on Nordic's nRF54 and nPM1300. The SDK names
-no project; each project takes a version and pins it.
+for a page in the browser, the file explorer VMFE, and the modules for a unit on Nordic's nRF54 and
+nPM1300. The SDK names no project; each project takes a version and pins it.
 
 ## Do you know this?
 
@@ -67,6 +67,7 @@ account, e-mail does not.
 | [**The boot log**](BOOTLOG.md) | one record for every unit, 64 B a start, the last 64 kept through power-off, read as the same text everywhere |
 | **The exporters** | MUF and MLF to CSV; MUF to GPX; MUF and MLF to miniSEED 2.4 and IAGA-2002 |
 | **The browser's reader** | MUF's reader for a page in the browser, in WebAssembly |
+| [**VMFE**](VMFE.md) | the Volkov Matroshka File Explorer: one HTML page that opens folders and MUF and MLF files in a browser, draws a record's values and writes them out as CSV or SQLite |
 | [**The nRF modules**](NRF.md) | the PMIC, the two-coloured light and the fuel gauge for a unit on Nordic's nRF54 and nPM1300; the VBUS gate for its MCUboot |
 
 ## How it works
@@ -98,8 +99,9 @@ The pages are in English.
 | [`MUF.md`](MUF.md) | **MUF**, the record format — blocks of a sector, each with its CRC; streams at their own rates; every stream and value described in the file's head; a profile on its core for each device |
 | [`muf/muf.c`](muf/muf.c), [`muf/muf.h`](muf/muf.h) | **MUF's writer in C**, for any unit: the head and its continuations, the set's table, the constants, every stream's blocks as they fill, pauses as jumps in the steps, an index after every 200 numbered blocks, the end |
 | [`muf/muf_read.c`](muf/muf_read.c), [`muf/muf_read.h`](muf/muf_read.h) | **MUF's reader in C**: through a callback — a file, a buffer, a browser — every block's CRC, the head and its groups, the values raw and physical, every type letter |
-| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **MUF's reader for a page in the browser** (WebAssembly, 13 kB stripped): a record's groups and their steps, a group's value over a window drawn as an oscilloscope draws it — each column of pixels its lowest and its highest; the window found by a binary search of the index blocks, so a long record is read where it is shown; the blocks handed over by the page on the module's request |
+| [`muf/muf_view.c`](muf/muf_view.c), [`muf/muf_view.h`](muf/muf_view.h) | **MUF's reader for a page in the browser** (WebAssembly, 14 kB stripped): a record's groups and their steps, a group's value over a window drawn as an oscilloscope draws it — each column of pixels its lowest and its highest, a missing value left out; up to three values in one reading of the file; the window found by a binary search of the index blocks, so a long record is read where it is shown; the blocks handed over by the page on the module's request |
 | [`tools/muf_view.mjs`](tools/muf_view.mjs) | `muf_view.wasm` run by Node, the page's calls made as a page makes them |
+| [`VMFE.md`](VMFE.md), [`vmfe/`](vmfe/) | **VMFE**, the Volkov Matroshka File Explorer — one HTML file opened in a browser, nothing installed and nothing sent: two panels over the computer's folders and over what lies in MUF and MLF files; a record's values listed with their time, drawn, checked for damage and written out as CSV or SQLite; an MLF file's parts listed; files copied, moved, renamed and deleted; in five languages |
 | [`tools/muf2csv.c`](tools/muf2csv.c) | MUF to CSV in C, a file a stream |
 | [`tools/mufwrite.py`](tools/mufwrite.py), [`tools/muf.py`](tools/muf.py) | **the writer and the reader in Python** — the C's twins, tried on a computer with nothing compiled; the reader checks the index and writes CSV |
 | [`tools/muf2gpx.c`](tools/muf2gpx.c), [`tools/muf2gpx.py`](tools/muf2gpx.py) | **MUF to GPX**, twins in C and Python, the same bytes: the position found by its description — two values in degrees, a height in metres — each point's time from the head's start and the stream's rate, a missing fix left out |
@@ -117,13 +119,14 @@ The pages are in English.
 | [`BOOTLOG.md`](BOOTLOG.md) | **the boot log**, one record for every unit — 64 B a start, the last 64 kept through power-off: the reset's cause, the firmware, each step of the start with its time and result, how long the start took, how the run ended and its last words; the same record read as the same text, a start a line, in `BOOT.LOG` on the unit's disk and by whoever reads the records over its link |
 | [`bootlog/bootlog.c`](bootlog/bootlog.c), [`bootlog/bootlog.h`](bootlog/bootlog.h), [`tools/bootlog.py`](tools/bootlog.py) | **the boot log's record and its line**, twins in C and Python, the same bytes: a new record, a step's word, the record packed and read with its CRC, the ring's place, the line written with the unit's own names; no allocation in the C |
 | [`NRF.md`](NRF.md), [`nrf/`](nrf/) | **for a unit on Nordic's nRF54 and nPM1300**, on the nRF Connect SDK: the PMIC — its events, the cable, ship mode, the rails, the charge's end; the two-coloured light on its LED drivers, with its patterns; Nordic's fuel gauge fed each second, its state the unit's to keep; the VBUS gate, MCUboot's wait for a command on the USB port only with the cable there. Built for the unit only, no twin in Python; not run on hardware |
-| [`tests/`](tests/) | the twins held to each other: a recorder's file of 60 s at 1 kHz written by the C and by the Python **the same byte for byte**, read by both readers to **the same CSV byte for byte**, and its content checked; a track exported to GPX by both twins, the same byte for byte; an MLF sample file written by the C and by the Python the same byte for byte, every series read back, random series round-tripped through NRC; MUF and MLF to miniSEED and IAGA-2002 and MLF to CSV, the two twins the same bytes, ObsPy reading the records where it is installed; both containers read through their mirrors with the head destroyed; `muf_view` built for the browser and for the host the same bytes, each column the lowest and the highest of the Python reader's steps, a second of a minute read through the index in 237 blocks of 3565; the boot log's records packed by the Python and packed again by the C the same bytes, their lines the same bytes with a unit's names and with none, `BOOTLOG.md`'s table counted on to its 64 B and its examples the lines the code writes |
+| [`tests/`](tests/) | the twins held to each other: a recorder's file of 60 s at 1 kHz written by the C and by the Python **the same byte for byte**, read by both readers to **the same CSV byte for byte**, and its content checked; a track exported to GPX by both twins, the same byte for byte; an MLF sample file written by the C and by the Python the same byte for byte, every series read back, random series round-tripped through NRC; MUF and MLF to miniSEED and IAGA-2002 and MLF to CSV, the two twins the same bytes, ObsPy reading the records where it is installed; both containers read through their mirrors with the head destroyed; `muf_view` built for the browser and for the host the same bytes, each column the lowest and the highest of the Python reader's steps, a second of a minute read through the index in 237 blocks of 3565; VMFE's engine run by Node: its raw CSV the same table as `muf2csv`'s, its CSV and its SQLite file the Python reader's values, an MLF file's parts as the Python reader gives them, its texts whole in five languages, the page gone through by its keys in Chromium where Playwright is there; the boot log's records packed by the Python and packed again by the C the same bytes, their lines the same bytes with a unit's names and with none, `BOOTLOG.md`'s table counted on to its 64 B and its examples the lines the code writes |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how a change comes in |
 
 Run the tests: `python3 tests/test_muf.py`, `test_gpx.py`, `test_mlf.py`, `test_mseed.py`,
-`test_iaga.py`, `test_mlf_export.py`, `test_bootlog.py` (a C compiler and Python 3) and
-`test_view.py` (clang with WASI's libc and Node too); `test_iaga_reference.py` holds the filters
-to SciPy's and, with `BDV_SEC` and `BDV_MIN` set, Budkov's own minutes to its seconds.
+`test_iaga.py`, `test_mlf_export.py`, `test_bootlog.py` (a C compiler and Python 3),
+`test_vmfe.py` (Node too) and `test_view.py` (clang with WASI's libc and Node too);
+`test_iaga_reference.py` holds the filters to SciPy's and, with `BDV_SEC` and `BDV_MIN` set,
+Budkov's own minutes to its seconds.
 
 **The series `NRC.md` was measured on** are open data, fetched as they are:
 
@@ -142,8 +145,8 @@ and the field width the smallest whole-byte width its values fit.
 
 ## Open
 
-More exporters — ULog, EDF, C3D — and a viewer, each when a project needs it. The nRF modules
-wait for a unit on the bench.
+More exporters — ULog, EDF, C3D — each when a project needs it. The nRF modules wait for a unit on
+the bench.
 
 The software under the MIT licence, see [LICENSE](LICENSE).
 

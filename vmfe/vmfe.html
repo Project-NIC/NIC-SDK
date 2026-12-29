@@ -1,0 +1,2222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:;
+  style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:">
+<title>Volkov Matroshka File Explorer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
+ viewBox='0 0 100 100'%3E%3Cpath fill='%23c00'
+ d='M50 3l12 35h36L69 59l11 36-30-22-30 22 11-36L2 38h36z'/%3E%3C/svg%3E">
+<!-- VMFE, the Volkov Matroshka File Explorer: two panels over the computer's folders and over what
+     lies in MUF and MLF files. One file: it loads nothing and sends nothing. VMFE.md says how it is
+     used; build.sh puts its part in C on the line after <script id="wasm">. NIC-SDK, MIT. -->
+<style>
+:root{color-scheme:dark;--blue:#0000aa;--line:#00cccc;--bar:#00aaaa;--head:#ffff55;--row:22px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#000;color:var(--line);font:16px/22px "DejaVu Sans Mono","Liberation Mono",Consolas,
+  "Roboto Mono","Droid Sans Mono",ui-monospace,monospace;display:flex;flex-direction:column;
+  height:100dvh;overflow:hidden;-webkit-text-size-adjust:none;text-size-adjust:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:default}
+/* where the menus leave no room for the clock, it wraps out of sight */
+#bar{background:var(--bar);color:#000;display:flex;flex-wrap:wrap;height:26px;overflow:hidden;
+  white-space:nowrap}
+#bar button{padding:2px 1.2ch}#bar button.on{background:#000;color:#fff}
+#clock{margin-left:auto;padding:2px 1ch}
+#drop{position:absolute;z-index:1;top:26px;background:var(--bar);color:#000;border:3px double #000;
+  box-shadow:1ch 11px #0008;max-width:100vw}
+#drop button{display:flex;width:100%;justify-content:space-between;gap:3ch;padding:1px 1ch;
+  text-align:left}
+#drop button.on{background:#000;color:#0ff}#drop button:disabled{color:#066}
+#drop hr{border:0;border-top:1px solid #000;margin:3px 0}#drop p{margin:0;padding:1px 1ch}
+#panes{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0;background:var(--blue)}
+fieldset{margin:0;min-width:0;min-height:0;border:5px double var(--line);padding:0;display:flex;
+  flex-direction:column;background:var(--blue)}
+fieldset.on{border-color:#fff}
+legend{margin:auto;padding:0 1ch;max-width:92%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.on legend{background:var(--bar);color:#000;font-weight:700}
+.head{color:var(--head);font-weight:700}
+.head,.r{display:flex;justify-content:space-between;gap:2ch;padding:0 1ch;white-space:pre}
+.rows{flex:1;min-height:0;overflow:hidden auto}
+.rows,#view pre{scrollbar-width:thin;scrollbar-color:var(--bar) #0000}
+.win{position:sticky;top:0;height:0}
+.r{height:var(--row);line-height:var(--row);cursor:pointer}
+.r span,.head span{overflow:hidden;text-overflow:ellipsis}
+.r span:last-child{flex:none;max-width:75%}
+.dir{color:#fff;font-weight:700}.val{color:#55ff55}.bad{color:#ff5555}.dim{color:#7f9fff}
+.on .r.s{background:var(--bar);color:#000;font-weight:700}
+.foot{border-top:1px solid var(--line);padding:0 1ch;white-space:pre;overflow:hidden;
+  text-overflow:ellipsis;min-height:23px}
+.start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:1ch;text-align:center}
+.start button,dialog menu button{background:var(--bar);color:#000;padding:5px 2ch}
+#keys{display:grid;grid-template-columns:repeat(9,1fr);background:#000;color:#fff}
+#keys button{display:flex;padding:2px 0;min-width:0}#keys i{font-style:normal;padding:0 .3ch}
+#keys b{background:var(--bar);color:#000;font-weight:400;flex:1;text-align:left;padding:0 .4ch;
+  margin-right:.5ch;white-space:nowrap;overflow:hidden}
+#keys button:disabled b{color:#066}#keys .tab{display:none}
+dialog{padding:0;margin:auto;border:0;max-width:none;max-height:none;outline:0}
+dialog::backdrop{background:#0007}
+#box{background:var(--blue);color:#fff;border:5px double #fff;width:min(94vw,76ch);max-height:94dvh;
+  padding:0 2ch 12px;overflow:auto;box-shadow:1ch 11px #0008}
+#box h2{font:inherit;font-weight:700;color:var(--head);text-align:center;margin:4px 0 8px}
+#box p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+#box dl{display:grid;grid-template-columns:auto 1fr;gap:0 2ch;margin:0}
+#box dd{margin:0;overflow-wrap:anywhere}#box dt{color:var(--line)}
+#box input{width:100%;font:inherit;background:#000055;color:#fff;border:0;padding:4px 1ch;
+  margin:6px 0;outline:1px solid var(--line)}
+#box progress{width:100%;height:22px;accent-color:var(--line)}
+menu{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0 0;padding:0}
+/* the button that Enter presses */
+#box button:focus,#box input:focus~menu .on{background:#fff;outline:0}
+#view{background:var(--blue);color:#ccc;border:5px double #fff;width:100vw;height:100dvh}
+#view[open]{display:flex;flex-direction:column}
+#view header{display:flex;gap:1ch;align-items:center;color:var(--head);font-weight:700;
+  padding:2px 1ch}
+#view h2{font:inherit;font-weight:700;margin:0;flex:1;min-width:0;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis}
+#view header button{background:var(--bar);color:#000;min-width:4ch;padding:1px 1ch}
+#view pre{flex:1;margin:0;padding:0 1ch;overflow:auto;font:inherit;white-space:pre-wrap;outline:0;
+  overflow-wrap:anywhere}
+#read{padding:0 1ch;min-height:22px}#read b{color:#fff;font-weight:400}#read u{text-decoration:none}
+#read span{white-space:nowrap;margin-right:2ch;display:inline-block}
+canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair}
+@media(max-width:700px){
+  :root{--row:34px}body{font-size:14px}#read{min-height:44px}
+  #panes{grid-template-columns:1fr}#panes fieldset:not(.on){display:none}
+  #bar{height:36px;font-size:clamp(11px,3.3vw,14px)}#bar button{padding:7px .9ch}
+  #clock{padding:7px .5ch}
+  #drop{top:37px}#drop button{padding:7px 1ch}
+  #keys{grid-template-columns:repeat(5,1fr);font-size:clamp(11px,3.3vw,14px)}
+  #keys button{padding:3px 0}#keys b{padding:6px .4ch}#keys i{padding:6px .3ch}
+  #keys .tab{display:flex}#view header button{min-width:5ch}
+  .start button,dialog menu button,#view header button{padding:9px 2ch}
+}
+</style>
+<nav id="bar"></nav>
+<div id="drop" hidden></div>
+<main id="panes"></main>
+<nav id="keys"></nav>
+<dialog id="box"></dialog>
+<dialog id="view"></dialog>
+<input id="pick" type="file" multiple hidden>
+<script id="engine">
+/* The engine: a file's reading, in a worker beside the page, or in the page itself where a worker
+ * cannot start. It knows nothing of the page, so the tests run it as it stands. */
+'use strict';
+
+const count = n => [...Array(n).keys()];
+
+/* A physical value as text, to the last digit its scale gives: 19.87, not 19.870000000000001. */
+function fit(g, v) {
+  if (v !== v) return '';
+  if (g.type === 'd') return String(v);
+  if (g.type === 'e') return String(+v.toPrecision(5));
+  if (g.type === 'f') {
+    let n = 6;
+    while (n < 9 && Math.fround(+v.toPrecision(n)) !== Math.fround(v)) n++;
+    return String(+v.toPrecision(n));
+  }
+  if (g.exp < -15) return String(+v.toPrecision(15));
+  return g.exp < 0 ? v.toFixed(-g.exp) : String(Math.round(v));
+}
+
+/* A raw value as the SDK's muf2csv writes it. */
+const plain = v => Number.isFinite(v) ? String(v) : v !== v ? 'nan' : v > 0 ? 'inf' : '-inf';
+
+/* A stream's time: how many decimals its steps need (1000 Hz: three) and a step's seconds from
+ * the record's start. An irregular stream has its time in the value T_STEP, the step of the
+ * stream 0x10 it fell in (MUF.md §7); without it, and for the constants, there is none. */
+function timing(s) {
+  const mhz = s.clock ? s.clock.mhz : s.mhz;
+  let places = 0;
+  if (!mhz) return null;
+  while (places < 6 && 1000 * 10 ** places % mhz) places++;
+  return {places, seconds: step => step * 1000 / mhz};
+}
+
+const iso = us => {
+  const s = new Date(Math.floor(us / 1e6) * 1000).toISOString().slice(0, 19), part = us % 1e6;
+  return s + (part ? '.' + String(part).padStart(6, '0') : '') + 'Z';
+};
+
+/* A stream's columns, as they lie in a step: the group, its value's number, its name. */
+const columns = (d, s) => s.groups.flatMap(i => count(d.groups[i].count).map(k => {
+  const g = d.groups[i];
+  return {g, k, name: g.count > 1 ? g.name + '_' + k : g.name};
+}));
+
+/* An SQLite file written from its beginning (sqlite.org/fileformat2.html): the tables filled row
+ * by row, their pages given to out() as they fill; page 1, the schema, is made at the end. */
+function database(out) {
+  const PAGE = 16384, types = new Uint8Array(PAGE), body = new Uint8Array(PAGE);
+  const cell = new Uint8Array(PAGE), big = new DataView(body.buffer), utf8 = new TextEncoder();
+  const tables = [];
+  let pages = 1;
+
+  const varint = (a, at, v) => {
+    let n = 1;
+    for (let r = v; r >= 128; r = Math.floor(r / 128)) n++;
+    for (let i = n - 1, r = v; i >= 0; i--, r = Math.floor(r / 128)) {
+      a[at + i] = r % 128 | (i < n - 1 ? 128 : 0);
+    }
+    return at + n;
+  };
+  /* a row as SQLite keeps it: its length, its number, the values' types, the values */
+  const row = (id, values, real) => {
+    let h = 0, b = 0;
+    const room = n => {
+      if (b + n + h > PAGE - 256) throw new Error('a row too long for the SQLite file');
+    };
+    for (let i = 0; i < values.length; i++) {
+      const v = values[i];
+      room(8);
+      if (v === null || v !== v) types[h++] = 0;
+      else if (typeof v === 'string') {
+        const t = utf8.encode(v);
+        room(t.length);
+        h = varint(types, h, t.length * 2 + 13);
+        body.set(t, b);
+        b += t.length;
+      } else if (real[i] || !Number.isInteger(v) || Math.abs(v) >= 2 ** 63) {
+        types[h++] = 7;
+        big.setFloat64(b, v);
+        b += 8;
+      } else if (v >= -128 && v < 128) {
+        types[h++] = 1;
+        big.setInt8(b, v);
+        b += 1;
+      } else if (v >= -32768 && v < 32768) {
+        types[h++] = 2;
+        big.setInt16(b, v);
+        b += 2;
+      } else if (v >= -(2 ** 31) && v < 2 ** 31) {
+        types[h++] = 4;
+        big.setInt32(b, v);
+        b += 4;
+      } else {
+        types[h++] = 6;
+        big.setBigInt64(b, BigInt(v));
+        b += 8;
+      }
+    }
+    const hl = h + (h > 126 ? 2 : 1);
+    let at = varint(cell, varint(cell, 0, hl + b), id);
+    at = varint(cell, at, hl);
+    cell.set(types.subarray(0, h), at);
+    cell.set(body.subarray(0, b), at + h);
+    return cell.subarray(0, at + h + b);
+  };
+  /* a page being filled from its end down, its cells' places from its beginning up; the page's
+   * header stands at `from`, past the file's own on page 1 */
+  const page = (from, inner) => {
+    const a = new Uint8Array(PAGE), v = new DataView(a.buffer), top = from + (inner ? 12 : 8);
+    let n = 0, at = PAGE;
+    return {
+      a, v,
+      add(c) {
+        if (at - c.length < top + 2 * n + 2) return false;
+        at -= c.length;
+        a.set(c, at);
+        v.setUint16(top + 2 * n++, at);
+        return true;
+      },
+      done(right) {
+        a[from] = inner ? 5 : 13;
+        v.setUint16(from + 3, n);
+        v.setUint16(from + 5, at);
+        if (inner) v.setUint32(from + 8, right);
+        return a;
+      },
+    };
+  };
+  const put = a => {
+    out(a);
+    return ++pages;
+  };
+
+  return {
+    /* cols: [name, 'REAL' | 'INTEGER' | 'TEXT'] */
+    table(name, cols) {
+      const quote = s => '"' + s.replace(/"/g, '""') + '"';
+      const sql = 'CREATE TABLE ' + quote(name) + ' (' +
+        cols.map(([c, type]) => quote(c) + ' ' + type).join(', ') + ')';
+      const real = cols.map(c => c[1] === 'REAL');
+      let leaf = page(0), id = 0, level = [];
+      const flush = () => {
+        level.push([put(leaf.done()), id]);
+        leaf = page(0);
+      };
+      const t = {
+        name, sql,
+        add(values) {
+          const c = row(id + 1, values, real);
+          if (!leaf.add(c)) {
+            flush();
+            leaf.add(c);
+          }
+          id++;
+        },
+        /* the last rows, then the pages over the pages, up to one: the table's root */
+        root() {
+          flush();
+          while (level.length > 1) {
+            const n = Math.ceil(level.length / 1000), under = level;
+            level = count(n).map(i => {
+              const part = under.slice(Math.round(i * under.length / n),
+                Math.round((i + 1) * under.length / n)), last = part.pop(), p = page(0, true);
+              for (const [number, key] of part) {
+                const c = new Uint8Array(13);
+                new DataView(c.buffer).setUint32(0, number);
+                p.add(c.subarray(0, varint(c, 4, key)));
+              }
+              return [put(p.done(last[0])), last[1]];
+            });
+          }
+          return level[0][0];
+        },
+      };
+      tables.push(t);
+      return t;
+    },
+    schema() {
+      const p = page(100), {a, v} = p;
+      tables.forEach((t, i) => {
+        if (!p.add(row(i + 1, ['table', t.name, t.name, t.root(), t.sql], []))) {
+          throw new Error('too many values for the SQLite file');
+        }
+      });
+      p.done();
+      a.set(utf8.encode('SQLite format 3\0'));
+      v.setUint16(16, PAGE);
+      a.set([1, 1, 0, 64, 32, 32], 18);
+      for (const [at, n] of [[24, 1], [28, pages], [40, 1], [44, 4], [56, 1], [92, 1],
+        [96, 3040000]]) v.setUint32(at, n);
+      return a;
+    },
+    page: PAGE,
+  };
+}
+
+/* The engine itself: io.read(file, at, n) gives a file's bytes. What it returns is a function
+ * that calls one of the services at its end by name. */
+async function engine(io, wasm) {
+  const BLOCK = 512, PIECE = 2048;              // a file is read by pieces of 1 MB
+  const VALUES = 3, COLUMNS = 4096;             // muf_view.h's VIEW_VALUES and VIEW_COLS
+  const known = new Map(), pieces = new Map();  // the files looked at; the pieces last read
+  let file, blocks, moved, muf = 0, mlf = 0, job = null, bytes = new Uint8Array();
+
+  const memory = () => bytes.length ? bytes : bytes = new Uint8Array(x.memory.buffer);
+  const view_read = (index, at) => {
+    index >>>= 0;
+    if (index < moved.n) index += moved.by;     // the head's mirror in the head's place
+    const n = Math.floor(index / PIECE), from = index % PIECE * BLOCK;
+    let p = pieces.get(n);
+    if (!p) {
+      if (pieces.size > 15) pieces.delete(pieces.keys().next().value);
+      pieces.set(n, p = io.read(file, n * PIECE * BLOCK, PIECE * BLOCK));
+    }
+    if (from + BLOCK > p.length) return 1;
+    memory().set(p.subarray(from, from + BLOCK), at);
+    return 0;
+  };
+  const x = (await WebAssembly.instantiate(wasm, {env: {view_read}})).instance.exports;
+  const letter = f => (c, i) => i === undefined ? f(c.charCodeAt(0)) : f(i, c.charCodeAt(0));
+  const head = letter(x.vmfe_head), stream = letter(x.vmfe_stream), group = letter(x.vmfe_group);
+  const checked = letter(x.vmfe_checked), field = letter(x.vmfe_mlf);
+  const text = at => {
+    const m = memory();
+    return new TextDecoder().decode(m.slice(at, m.indexOf(0, at)));
+  };
+  const doubles = (at, n) => new Float64Array(x.memory.buffer.slice(at, at + 8 * n));
+
+  /* ---------------------------------------------------------------------------- opening */
+
+  const openMuf = (id, f) => {
+    if (muf === id) return true;
+    muf = 0;
+    file = f;
+    blocks = Math.floor(f.size / BLOCK);
+    moved = {n: 0, by: 0};
+    pieces.clear();
+    if (x.view_open(blocks) < 0) {
+      const n = x.vmfe_mirror(blocks);
+      moved = {n, by: blocks - n};
+      if (!n || x.view_open(blocks) < 0) return false;
+    }
+    muf = id;
+    return true;
+  };
+  const openMlf = (id, f) => {
+    if (mlf === id) return true;
+    mlf = 0;
+    const at = x.vmfe_room(f.size) >>> 0;
+    if (!at) throw new Error('no memory for the file');
+    for (let i = 0; i < f.size; i += 1 << 20) memory().set(io.read(f, i, 1 << 20), at + i);
+    if (x.vmfe_open(f.size) < 0) return false;
+    mlf = id;
+    return true;
+  };
+
+  const lookMuf = (id, f) => {
+    if (!openMuf(id, f)) return null;
+    const groups = count(head('g')).map(i => ({
+      i, kind: group('s', i), first: group('f', i), count: group('c', i),
+      type: String.fromCharCode(group('t', i)), exp: group('x', i), mantissa: group('m', i),
+      add: group('a', i), range: group('r', i), name: text(x.view_name(i)),
+      unit: text(x.view_unit(i)),
+    }));
+    const streams = count(head('n')).map(i => {
+      const kind = stream('k', i), own = groups.filter(g => g.kind === kind);
+      return {
+        kind, mhz: stream('r', i), bytes: stream('b', i),
+        groups: own.sort((a, b) => a.first - b.first).map(g => g.i),
+        steps: own.length ? x.view_steps(own[0].i) >>> 0 : 0,
+      };
+    });
+    const base = streams.find(s => s.kind === 0x10 && s.mhz);
+    for (const s of streams) {
+      let at = 0;
+      for (const i of s.groups) {
+        if (!s.mhz && base && groups[i].name === 'T_STEP') s.clock = {at, g: i, mhz: base.mhz};
+        at += groups[i].count;
+      }
+      s.width = at;
+    }
+    const d = {
+      kind: 'muf', mark: 'MUF' + String.fromCharCode(head('l')), session: head('s'),
+      unit: head('u'), firmware: ['M', 'm', 'p'].map(c => head(c)).join('.'),
+      name: text(x.vmfe_unit_name()), start: head('t'), mirror: moved.n > 0, blocks,
+      heads: x.view_heads(), streams, groups, table: '',
+    };
+    /* the set's table and the constants stand right after the head (MUF.md, A.3 and A.4) */
+    const table = [];
+    x.vmfe_walk(blocks);
+    for (let i = 0, k; i < 64 && (k = x.vmfe_next(0)); i++) {
+      const s = streams.find(q => q.kind === k);
+      if (k === 4) {
+        const b = memory().slice(x.vmfe_block(), x.vmfe_block() + BLOCK);
+        table.push(...b.subarray(14, 14 + Math.min(494, (b[12] | b[13] << 8) - table.length)));
+      } else if (k === 6 && s) {
+        s.steps = 1;
+        s.values = [...doubles(x.vmfe_values(), s.width)];
+      }
+    }
+    d.table = new TextDecoder().decode(new Uint8Array(table));
+    return d;
+  };
+
+  const lookMlf = (id, f) => {
+    if (f.size < 1 << 20 || f.size > 1 << 27 || !Number.isInteger(Math.log2(f.size)) ||
+      !openMlf(id, f)) return null;
+    const list = count(x.vmfe_open(f.size)).map(i => {
+      const type = x.vmfe_entry(i);
+      return type ? {i, type, second: field('S'), offset: field('O'), length: field('L')}
+        : {i, type};
+    });
+    const b = memory().slice(x.vmfe_sections(), x.vmfe_sections() + field('n')), sections = [];
+    for (let at = 0; at + 8 <= b.length;) {
+      const n = new DataView(b.buffer).getUint32(at + 4, true);
+      sections.push([b[at], n]);
+      at += 8 + n;
+    }
+    return {
+      kind: 'mlf', mark: 'MLF' + String.fromCharCode(field('l')), sequence: field('q'),
+      first: field('f'), source: field('s'), mirror: !x.vmfe_own_header(), sections, list,
+    };
+  };
+
+  /* ------------------------------------------------- the long works, done piece by piece */
+
+  const works = {
+    /* the values as CSV: one group's, or every stream's with groups into a file of its own */
+    * csv(d, {g, raw}) {
+      const outs = new Map(), since = d.start ? 'seconds since ' + iso(d.start) : 'seconds';
+      const quote = s => /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      for (const s of d.streams) {
+        const cols = columns(d, s).map((c, at) => ({...c, at}))
+          .filter(c => g === undefined || c.g.i === g);
+        if (!cols.length) continue;
+        const time = raw ? null : timing(s), o = {s, cols, time};
+        o.text = [time ? since : 'step', ...cols.map(c => quote(raw || !c.g.unit ? c.name
+          : c.name + ' ' + c.g.unit))].join(',') + '\r\n';
+        outs.set(s.kind, o);
+      }
+      const flush = () => [...outs.values()].filter(o => o.text).map(o => {
+        const data = o.text;
+        o.text = '';
+        return {to: o.s.kind, data};
+      });
+      x.vmfe_walk(blocks);
+      for (let n = 1, k; (k = x.vmfe_next(raw ? 1 : 0)); n++) {
+        const o = outs.get(k);
+        if (o) {
+          const first = x.vmfe_first() >>> 0, steps = x.vmfe_steps(), {s, cols} = o;
+          const v = new Float64Array(x.memory.buffer, x.vmfe_values(), steps * s.width);
+          for (let i = 0; i < steps; i++) {
+            const at = i * s.width;
+            let line = String(first + i);
+            if (o.time) {
+              const t = o.time.seconds(s.clock ? v[at + s.clock.at] : first + i);
+              line = t === t ? t.toFixed(o.time.places) : '';
+            }
+            for (const c of cols) {
+              line += ',' + (raw ? plain(v[at + c.at]) : fit(c.g, v[at + c.at]));
+            }
+            o.text += line + '\r\n';
+          }
+        }
+        if (n % 2048 === 0) yield {part: x.vmfe_at() / blocks, out: flush()};
+      }
+      return {out: flush()};
+    },
+
+    /* every value into one SQLite file: a table a stream, the values' units, the head's fields */
+    * sql(d, {raw, name}) {
+      let pages = [];
+      const db = database(a => pages.push(a)), outs = new Map();
+      const flush = () => {
+        const data = new Uint8Array(pages.length * db.page);
+        pages.forEach((a, i) => data.set(a, i * db.page));
+        pages = [];
+        return {to: 0, data};
+      };
+      const unique = names => {
+        const had = new Set();
+        return names.map(n => {
+          let u = n;
+          for (let i = 2; had.has(u.toLowerCase()); i++) u = n + '_' + i;
+          had.add(u.toLowerCase());
+          return u;
+        });
+      };
+      const signals = db.table('signals', [['stream', 'TEXT'], ['name', 'TEXT'],
+        ['unit', 'TEXT'], ['rate_hz', 'REAL']]);
+      const record = db.table('record', [['name', 'TEXT'], ['value', 'TEXT']]);
+      for (const row of [['file', name], ['mark', d.mark], ['session', String(d.session)],
+        ['unit', String(d.unit)], ['unit_name', d.name], ['start', d.start ? iso(d.start) : ''],
+        ['values', raw ? 'raw' : 'physical']]) record.add(row);
+      for (const s of d.streams) {
+        if (!s.groups.length) continue;
+        const cols = columns(d, s), time = timing(s);
+        const title = 'stream_' + s.kind.toString(16).toUpperCase().padStart(2, '0');
+        const names = unique(['step', ...time ? ['time_s'] : [], ...cols.map(c => c.name)]);
+        const kinds = ['INTEGER', ...time ? ['REAL'] : [],
+          ...cols.map(c => raw && !'efd'.includes(c.g.type) ? 'INTEGER' : 'REAL')];
+        const own = names.slice(time ? 2 : 1);
+        cols.forEach((c, i) => signals.add([title, own[i], c.g.unit, s.mhz / 1000]));
+        outs.set(s.kind, {s, cols, time,
+          table: db.table(title, names.map((n, i) => [n, kinds[i]]))});
+      }
+      yield {part: 0, out: [{to: 0, data: new Uint8Array(db.page)}]};   // page 1, its place
+      x.vmfe_walk(blocks);
+      for (let n = 1, k; (k = x.vmfe_next(raw ? 1 : 0)); n++) {
+        const o = outs.get(k);
+        if (o) {
+          const first = x.vmfe_first() >>> 0, steps = x.vmfe_steps(), {s, cols} = o;
+          const v = new Float64Array(x.memory.buffer, x.vmfe_values(), steps * s.width);
+          for (let i = 0; i < steps; i++) {
+            const at = i * s.width, row = [first + i];
+            if (o.time) {
+              const t = o.time.seconds(s.clock ? v[at + s.clock.at] : first + i);
+              row.push(+t.toFixed(o.time.places));
+            }
+            for (let c = 0; c < cols.length; c++) {
+              const q = v[at + c];
+              row.push(raw || q !== q ? q : +fit(cols[c].g, q));
+            }
+            o.table.add(row);
+          }
+        }
+        if (n % 2048 === 0) yield {part: x.vmfe_at() / blocks, out: [flush()]};
+      }
+      const first = db.schema();
+      return {out: [flush(), {to: 0, at: 0, data: first}]};
+    },
+
+    /* every block, or every part, read and its check sum counted again */
+    * check(d) {
+      if (d.kind === 'mlf') {
+        let whole = 0;
+        for (let i = 0; i < d.list.length; i++) {
+          whole += x.vmfe_part(i) > 0;
+          if (i % 64 === 63) yield {part: i / d.list.length};
+        }
+        return {all: d.list.length, whole, damaged: d.list.length - whole, own: !d.mirror};
+      }
+      x.vmfe_walk(blocks);
+      for (let left = 1; left;) {
+        left = x.vmfe_check(8192) >>> 0;
+        yield {part: 1 - left / blocks};
+      }
+      const whole = checked('w'), damaged = checked('d'), twin = x.vmfe_mirror(blocks);
+      return {
+        all: blocks, whole, damaged, lost: Math.max(0, checked('l') - damaged), twin,
+        empty: blocks - d.heads - whole - damaged - twin, closed: checked('e') > 0,
+        own: !d.mirror,
+      };
+    },
+  };
+
+  /* --------------------------------------------------------------------- the services */
+
+  const open = (id, f) => {
+    const d = known.get(id);
+    if (!(d.kind === 'muf' ? openMuf : openMlf)(id, f)) throw new Error('the file has changed');
+    return d;
+  };
+  const api = {
+    /* what a file is and what is in it; null when it is neither MUF nor MLF */
+    look(id, f) {
+      if (!known.has(id)) known.set(id, lookMuf(id, f) || lookMlf(id, f));
+      return known.get(id);
+    },
+    /* a group's values over the steps from … to, a column for each of them */
+    rows(id, f, g, from, to) {
+      const d = open(id, f), n = d.groups[g].count;
+      return api.wave(id, f, g, count(n), from, to, to - from).map(c => c[0]);
+    },
+    /* the lowest and the highest in each of n columns of a graph, for the values ks of a group,
+     * which follow one another */
+    wave(id, f, g, ks, from, to, n) {
+      const out = [], bad = new Float64Array(n).fill(NaN);
+      open(id, f);
+      for (let i = 0; i < ks.length; i += VALUES) {
+        const some = ks.slice(i, i + VALUES);
+        const had = x.view_envelopes(g, some[0], some.length, from, to, n) >= 0;
+        some.forEach((k, j) => out.push([x.view_lo(), x.view_hi()].map(at =>
+          had ? doubles(at + 8 * COLUMNS * j, n) : bad)));
+      }
+      return out;
+    },
+    /* an MLF file's parts, decoded: their seconds, codec and length, and one's bytes */
+    parts(id, f, list) {
+      open(id, f);
+      return list.map(i => ({type: x.vmfe_part(i), first: field('a'), last: field('z'),
+        codec: field('c'), size: field('b')}));
+    },
+    bytes(id, f, i) {
+      open(id, f);
+      return x.vmfe_part(i) ? memory().slice(x.vmfe_body(), x.vmfe_body() + field('b')) : null;
+    },
+    begin(id, f, what, options) {
+      job = {id, f, run: works[what](open(id, f), options)};
+    },
+    go() {
+      open(job.id, job.f);
+      const {done, value} = job.run.next();
+      return {done, ...value};
+    },
+  };
+  return (name, ...rest) => api[name](...rest);
+}
+</script>
+<script id="wasm" type="text/plain">
+AGFzbQEAAAABeRRgAn9/AX9gA39/fwF/YAF/AX9gAAF/YAF/AXxgAn9/AXxgAAF8YAZ/f39/f38Bf2AFf39/f38Bf2AEf39/fwF/YAR/f39/AXxgAn98AXxgAn98AX9gAX8AYAAAYAJ8fwF8YAF8AXxgAnx8AXxgAX4Bf2ADfH5+AXwCEQEDZW52CXZpZXdfcmVhZAAAA3RzAgMEBQUCAAIDAwMDAwIEAgIDAgIDAwQCAAMGAwICAgIEAwMDAgcIAQIBCQAAAAIKCwoMAAEBAAEBAQkCAg0NDgIBAQ8QCwQEERITDw4OAgMDBAUFAgIDAwMDAwIEAgIDAgIDAwQCBgMCAgICBAMDAwIHCAQFAXABBAQFAwEABwYIAX8BQdCVGQsH+AMmBm1lbW9yeQIAC3ZtZmVfbWlycm9yAE8Odm1mZV91bml0X25hbWUAUAt2aWV3X3JlYWRlcgBRCXZtZmVfaGVhZABSC3ZtZmVfc3RyZWFtAFMKdm1mZV9ncm91cABUCXZtZmVfd2FsawBVCXZtZmVfbmV4dABWC3ZtZmVfdmFsdWVzAFcKdm1mZV9ibG9jawBYCnZtZmVfZmlyc3QAWQp2bWZlX3N0ZXBzAFoHdm1mZV9hdABbCnZtZmVfY2hlY2sAXAx2bWZlX2NoZWNrZWQAXQl2bWZlX3Jvb20AXgl2bWZlX29wZW4AXw92bWZlX293bl9oZWFkZXIAYAp2bWZlX2VudHJ5AGEJdm1mZV9wYXJ0AGIJdm1mZV9ib2R5AGMNdm1mZV9zZWN0aW9ucwBkCHZtZmVfbWxmAGUJdmlld19vcGVuAGYMdmlld19zdGFydF9zAGcKdmlld19oZWFkcwBoCXZpZXdfbmFtZQBpCXZpZXdfdW5pdABqCnZpZXdfY291bnQAawl2aWV3X2tpbmQAbAx2aWV3X3JhdGVfaHoAbQd2aWV3X2xvAG4Hdmlld19oaQBvEHZpZXdfYmxvY2tzX3JlYWQAcAp2aWV3X3N0ZXBzAHEOdmlld19lbnZlbG9wZXMAcg12aWV3X2VudmVsb3BlAHMJCQEAQQELAwcZKgq/ugFzZQEEfyAAQYACIABBgAJJGyEBAkACQCAARQ0AQQAhAkEAIAFrIQNBwLmAgAAhBANAIAAgA2ogBBCAgICAAA0CIARBgARqIQQgA0EBaiIDDQALC0HAuYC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
+</script>
+<script>
+/* The page: the panels with their keys and menus, the work with files, the graph. What it knows
+ * of a file comes from the engine. A name or a text out of a file goes in as text, not as HTML. */
+'use strict';
+
+const NAME = 'Volkov Matroshka File Explorer';
+const $ = id => document.getElementById(id);
+const make = (tag, cls, ...kids) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...kids);
+  return e;
+};
+const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
+/* f() one at a time: called meanwhile, it runs once more at its end; f may ask if it is late. */
+const latest = f => {
+  let on = false, late = false;
+  return async () => {
+    late = on;
+    if (on) return;
+    on = true;
+    try {
+      do {
+        late = false;
+        await f(() => late);
+      } while (late);
+    } finally {
+      on = false;
+    }
+  };
+};
+
+/* ------------------------------------------------------------------ the words and settings */
+
+const LANGUAGES = {en: 'English', cs: 'Čeština', fr: 'Français', es: 'Español', ru: 'Русский'};
+/* the keys' labels, seven letters at most: 1 … 9, the other panel, and what 3 and 6 are inside a
+ * record */
+const KEYS = {
+  en: 'Info Check View Values Copy RenMov Mkdir Delete Menu Panel Graph CSV',
+  cs: 'Info Test Zobraz Hodnoty Kopie Přesun Složka Smazat Menu Panel Graf CSV',
+  fr: 'Info Test Voir Valeurs Copier Dépl. Dossier Suppr. Menu Volet Courbe CSV',
+  es: 'Info Test Ver Valores Copiar Mover Carpeta Borrar Menú Panel Gráfico CSV',
+  ru: 'Инфо Тест Вид Знач. Копия Перен. Папка Удал. Меню Панель График CSV',
+};
+/* the page's words: Czech, French, Spanish, Russian; the English text is the key */
+const WORDS = {
+  'A folder cannot go into itself.': ['Složku nejde vložit do ní samé.',
+    'Un dossier ne peut pas aller dans lui-même.', 'Una carpeta no puede ir dentro de sí misma.',
+    'Папку нельзя поместить в неё саму.'],
+  'at byte {0}': ['na bajtu {0}', 'à l’octet {0}', 'en el byte {0}', 'с байта {0}'],
+  'Blocks': ['Bloky', 'Blocs', 'Bloques', 'Блоки'],
+  'bytes, not described': ['bajty bez popisu', 'octets non décrits', 'bytes sin describir',
+    'байты без описания'],
+  'Cancel': ['Zrušit', 'Annuler', 'Cancelar', 'Отмена'],
+  'Changed': ['Změněno', 'Modifié', 'Modificado', 'Изменён'],
+  'Check': ['Kontrola', 'Vérifier', 'Comprobar', 'Проверка'],
+  'Choose a MUF file first.': ['Nejdřív vyber soubor MUF.', 'Choisissez d’abord un fichier MUF.',
+    'Elija primero un archivo MUF.', 'Сначала выберите файл MUF.'],
+  'Closed by its end block': ['Uzavřený koncovým blokem', 'Fermé par son bloc de fin',
+    'Cerrado por su bloque final', 'Закрыт конечным блоком'],
+  'Closer': ['Blíž', 'Plus près', 'Más cerca', 'Ближе'],
+  'Codec': ['Kodek', 'Codec', 'Códec', 'Кодек'],
+  'Commands': ['Příkazy', 'Commandes', 'Comandos', 'Команды'],
+  'config': ['nastavení', 'réglages', 'ajustes', 'настройки'],
+  'constant': ['stálé', 'constant', 'constante', 'постоянно'],
+  'Copy': ['Kopírovat', 'Copier', 'Copiar', 'Копировать'],
+  'Damage found; the rest can be read.': ['Něco je poškozené, zbytek se dá číst.',
+    'Des dégâts ont été trouvés ; le reste est lisible.', 'Hay daños; el resto se puede leer.',
+    'Есть повреждения; остальное читается.'],
+  'Damaged': ['Poškozené', 'Endommagés', 'Dañados', 'Повреждены'],
+  'damaged': ['poškozeno', 'endommagé', 'dañado', 'повреждено'],
+  'damaged, its mirror read': ['poškozená, čte se její zrcadlo', 'endommagé, son miroir est lu',
+    'dañada, se lee su espejo', 'повреждён, читается его зеркало'],
+  'decoded {0} B': ['rozbaleno {0} B', '{0} B décodés', '{0} B descodificados',
+    'распаковано {0} B'],
+  'Delete': ['Smazat', 'Supprimer', 'Borrar', 'Удалить'],
+  'Delete {0}?': ['Smazat {0}?', 'Supprimer {0} ?', '¿Borrar {0}?', 'Удалить {0}?'],
+  'Delete {0} with everything in it?': ['Smazat {0} se vším, co je uvnitř?',
+    'Supprimer {0} avec tout son contenu ?', '¿Borrar {0} con todo lo que contiene?',
+    'Удалить {0} со всем содержимым?'],
+  'Device': ['Zařízení', 'Appareil', 'Dispositivo', 'Устройство'],
+  'Elapsed time': ['Čas od začátku', 'Temps écoulé', 'Tiempo transcurrido', 'Время от начала'],
+  'Empty': ['Prázdné', 'Vides', 'Vacíos', 'Пустые'],
+  'Every value into one SQLite file': ['Všechny hodnoty do jednoho souboru SQLite',
+    'Toutes les valeurs dans un seul fichier SQLite', 'Todos los valores en un solo archivo SQLite',
+    'Все значения в один файл SQLite'],
+  'Every value, a file for each stream:': ['Všechny hodnoty, pro každý proud jeden soubor:',
+    'Toutes les valeurs, un fichier par flux :', 'Todos los valores, un archivo por flujo:',
+    'Все значения, по файлу на каждый поток:'],
+  'Export raw values': ['Exportovat syrová data', 'Exporter valeurs brutes',
+    'Exportar valores crudos', 'Экспорт сырых значений'],
+  'Export to CSV': ['Export do CSV', 'Exporter en CSV', 'Exportar a CSV', 'Экспорт в CSV'],
+  'Export to SQL': ['Export do SQL', 'Exporter en SQL', 'Exportar a SQL', 'Экспорт в SQL'],
+  'Extension': ['Přípona', 'Extension', 'Extensión', 'Расширение'],
+  'Files': ['Soubory', 'Fichiers', 'Archivos', 'Файлы'],
+  'Firmware': ['Firmware', 'Micrologiciel', 'Firmware', 'Прошивка'],
+  'First second': ['První sekunda', 'Première seconde', 'Primer segundo', 'Первая секунда'],
+  'folder': ['složka', 'dossier', 'carpeta', 'папка'],
+  'Graph': ['Graf', 'Courbe', 'Gráfico', 'График'],
+  'Head': ['Hlavička', 'En-tête', 'Cabecera', 'Заголовок'],
+  'In the series': ['Pořadí v řadě', 'Rang dans la série', 'Número en la serie', 'Номер в серии'],
+  'In: {0}': ['V: {0}', 'Dans : {0}', 'En: {0}', 'В: {0}'],
+  'Info': ['Informace', 'Info', 'Info', 'Инфо'],
+  'irregular': ['nepravidelně', 'irrégulier', 'irregular', 'нерегулярно'],
+  'It did not work': ['Nepovedlo se', 'Échec', 'No ha funcionado', 'Не получилось'],
+  'It is there already.': ['Už tam je.', 'Il y est déjà.', 'Ya está allí.', 'Уже там.'],
+  'its first {0} B': ['prvních {0} B', 'les {0} premiers B', 'los primeros {0} B',
+    'первые {0} B'],
+  'its head read from the mirror': ['hlavička přečtená ze zrcadla', 'en-tête lu dans le miroir',
+    'cabecera leída del espejo', 'заголовок прочитан из зеркала'],
+  'Kept as': ['Uloženo jako', 'Enregistré en', 'Guardado como', 'Хранится как'],
+  'Kind': ['Druh', 'Type', 'Tipo', 'Тип'],
+  'Language': ['Jazyk', 'Langue', 'Idioma', 'Язык'],
+  'Last second': ['Poslední sekunda', 'Dernière seconde', 'Último segundo', 'Последняя секунда'],
+  'Left': ['Levý', 'Gauche', 'Izquierda', 'Левая'],
+  'Length': ['Délka', 'Durée', 'Duración', 'Длительность'],
+  'Lost': ['Ztracené', 'Perdus', 'Perdidos', 'Потеряны'],
+  'Make': ['Vytvořit', 'Créer', 'Crear', 'Создать'],
+  'Make directory': ['Vytvořit složku', 'Créer un dossier', 'Crear carpeta', 'Создать каталог'],
+  'Mirror of the head': ['Zrcadlo hlavičky', 'Miroir de l’en-tête', 'Espejo de la cabecera',
+    'Зеркало заголовка'],
+  'Move to {0}': ['Přesunout do {0}', 'Déplacer vers {0}', 'Mover a {0}', 'Переместить в {0}'],
+  'Name': ['Název', 'Nom', 'Nombre', 'Имя'],
+  'Neither the head of this file nor its mirror can be read.': [
+    'Hlavička tohoto souboru ani její zrcadlo se nedají přečíst.',
+    'Ni l’en-tête de ce fichier ni son miroir ne sont lisibles.',
+    'No se puede leer ni la cabecera de este archivo ni su espejo.',
+    'Ни заголовок этого файла, ни его зеркало не читаются.'],
+  'No': ['Ne', 'Non', 'No', 'Нет'],
+  'no': ['ne', 'non', 'no', 'нет'],
+  'No damage found.': ['Nic není poškozené.', 'Aucun dégât trouvé.', 'No hay daños.',
+    'Повреждений нет.'],
+  'none': ['žádné', 'aucun', 'ninguno', 'нет'],
+  'not known': ['neznámý', 'inconnu', 'desconocido', 'неизвестно'],
+  'Only the program that wrote the file knows its values; mlf2csv exports them.': [
+    'Hodnoty zná jen program, který soubor zapsal; vyexportuje je mlf2csv.',
+    'Seul le programme qui a écrit le fichier connaît ses valeurs ; mlf2csv les exporte.',
+    'Solo el programa que escribió el archivo conoce sus valores; mlf2csv los exporta.',
+    'Значения знает только программа, записавшая файл; их экспортирует mlf2csv.'],
+  'Open a folder in the other panel first.': ['Nejdřív otevři složku v druhém panelu.',
+    'Ouvrez d’abord un dossier dans l’autre panneau.', 'Abra primero una carpeta en el otro panel.',
+    'Сначала откройте папку в другой панели.'],
+  'Open file…': ['Otevřít soubor…', 'Ouvrir un fichier…', 'Abrir archivo…', 'Открыть файл…'],
+  'Open folder…': ['Otevřít složku…', 'Ouvrir un dossier…', 'Abrir carpeta…', 'Открыть папку…'],
+  'Options': ['Volby', 'Options', 'Opciones', 'Настройки'],
+  'Part and its second': ['Část a její sekunda', 'Partie et sa seconde', 'Parte y su segundo',
+    'Часть и её секунда'],
+  'Parts': ['Části', 'Parties', 'Partes', 'Части'],
+  'Place': ['Místo', 'Position', 'Posición', 'Место'],
+  'Range': ['Rozsah', 'Plage', 'Rango', 'Диапазон'],
+  'Rate': ['Vzorkování', 'Cadence', 'Frecuencia', 'Частота'],
+  'Re-read': ['Načíst znovu', 'Recharger', 'Recargar', 'Перечитать'],
+  'Re-read both': ['Načíst oba znovu', 'Recharger les deux', 'Recargar ambos', 'Перечитать обе'],
+  'Rename': ['Přejmenovat', 'Renommer', 'Renombrar', 'Переименовать'],
+  'Rename or move': ['Přejmenovat/přesunout', 'Renommer/déplacer', 'Renombrar/mover',
+    'Переименовать/переместить'],
+  'Reverse': ['Obráceně', 'Inverse', 'Inverso', 'Обратно'],
+  'Right': ['Pravý', 'Droite', 'Derecha', 'Правая'],
+  'Scale': ['Měřítko', 'Échelle', 'Escala', 'Масштаб'],
+  'Sections': ['Sekce', 'Sections', 'Secciones', 'Разделы'],
+  'segment': ['segment', 'segment', 'segmento', 'сегмент'],
+  'Session': ['Číslo záznamu', 'Session', 'Sesión', 'Сеанс'],
+  'Size': ['Velikost', 'Taille', 'Tamaño', 'Размер'],
+  'Source': ['Zdroj', 'Source', 'Fuente', 'Источник'],
+  'Start': ['Začátek', 'Début', 'Inicio', 'Начало'],
+  'Step': ['Krok', 'Pas', 'Paso', 'Шаг'],
+  'step {0}': ['krok {0}', 'pas {0}', 'paso {0}', 'шаг {0}'],
+  'Steps': ['Kroky', 'Pas', 'Pasos', 'Шаги'],
+  'Swap panels': ['Prohodit panely', 'Inverser les panneaux', 'Intercambiar paneles',
+    'Поменять панели'],
+  'text': ['text', 'texte', 'texto', 'текст'],
+  'The browser was not allowed to write into {0}.': ['Prohlížeč nesmí zapisovat do {0}.',
+    'Le navigateur n’a pas le droit d’écrire dans {0}.',
+    'El navegador no tiene permiso para escribir en {0}.', 'Браузеру не разрешено писать в {0}.'],
+  'the downloads': ['stažené soubory', 'les téléchargements', 'las descargas', 'загрузки'],
+  'The next three': ['Další tři', 'Les trois suivantes', 'Los tres siguientes', 'Следующие три'],
+  'The other panel': ['Druhý panel', 'L’autre panneau', 'El otro panel', 'Другая панель'],
+  'The whole record': ['Celý záznam', 'Tout l’enregistrement', 'Todo el registro', 'Вся запись'],
+  'This browser opens files only; Chrome and Edge open folders.': [
+    'Tenhle prohlížeč otevře jen soubory; složky otevře Chrome a Edge.',
+    'Ce navigateur n’ouvre que des fichiers ; Chrome et Edge ouvrent aussi les dossiers.',
+    'Este navegador solo abre archivos; Chrome y Edge abren también carpetas.',
+    'Этот браузер открывает только файлы; папки открывают Chrome и Edge.'],
+  'Time': ['Čas', 'Heure', 'Hora', 'Время'],
+  'To: {0}': ['Kam: {0}', 'Vers : {0}', 'A: {0}', 'Куда: {0}'],
+  'Unit': ['Jednotka', 'Unité', 'Unidad', 'Единица'],
+  'Unsorted': ['Netříděno', 'Non trié', 'Sin ordenar', 'Без сортировки'],
+  'Value': ['Hodnota', 'Valeur', 'Valor', 'Значение'],
+  'Values': ['Hodnoty', 'Valeurs', 'Valores', 'Значения'],
+  'View': ['Zobrazit', 'Voir', 'Ver', 'Просмотр'],
+  'Whole': ['Celé', 'Intacts', 'Intactos', 'Целые'],
+  'whole': ['v pořádku', 'intact', 'sin daños', 'в порядке'],
+  'Wider': ['Širší záběr', 'Plus large', 'Más ancho', 'Шире'],
+  'Write': ['Zapsat', 'Écrire', 'Escribir', 'Записать'],
+  'Yes': ['Ano', 'Oui', 'Sí', 'Да'],
+  'yes': ['ano', 'oui', 'sí', 'да'],
+  '{0} as a CSV table': ['{0} jako tabulka CSV', '{0} en tableau CSV', '{0} como tabla CSV',
+    '{0} таблицей CSV'],
+  '{0} exists already.': ['{0} už existuje.', '{0} existe déjà.', '{0} ya existe.',
+    '{0} уже есть.'],
+  '{0} exists. Overwrite it?': ['{0} už existuje. Přepsat?', '{0} existe déjà. L’écraser ?',
+    '{0} ya existe. ¿Sobrescribirlo?', '{0} уже есть. Перезаписать?'],
+};
+
+const KEEP = 'vmfe';
+const set = {lang: '', raw: false, by: ['Name', 'Name'], back: [false, false]};
+try {
+  Object.assign(set, JSON.parse(localStorage.getItem(KEEP)));
+} catch { /* nothing kept, or the browser keeps nothing */ }
+if (!LANGUAGES[set.lang]) set.lang = navigator.language.slice(0, 2);
+if (!LANGUAGES[set.lang]) set.lang = 'en';
+const save = () => {
+  try {
+    localStorage.setItem(KEEP, JSON.stringify(set));
+  } catch { /* the same */ }
+};
+const t = (s, ...a) => ((WORDS[s] || [])[Object.keys(LANGUAGES).indexOf(set.lang) - 1] || s)
+  .replace(/\{(\d)\}/g, (_, i) => a[i]);
+
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const two = n => String(n).padStart(2, '0');
+const stamp = ms => {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' +
+    [d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join(':');
+};
+/* a time from the record's start, and the same by the calendar */
+const span = (s, places, all) => {
+  if (all <= 120) return s.toFixed(places) + ' s';
+  const u = 10 ** places, n = Math.round(s * u), w = Math.floor(n / u), days = all >= 86400;
+  const h = Math.floor(w / 3600);
+  return (days ? Math.floor(h / 24) + ' d ' + two(h % 24) : h) + ':' +
+    two(Math.floor(w / 60) % 60) + ':' + two(w % 60) +
+    (places ? '.' + String(n % u).padStart(places, '0') : '');
+};
+const utc = (d, s, places) => {
+  const us = Math.round(d.start + s * 1e6), day = new Date(Math.floor(us / 1e6) * 1000);
+  if (!d.start || isNaN(day)) return '';
+  return day.toISOString().slice(0, 19).replace('T', ' ') +
+    (places ? '.' + String(us % 1e6).padStart(6, '0').slice(0, places) : '') + ' UTC';
+};
+const hex = n => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+
+/* ------------------------------------------------------------------------------ the engine */
+
+const ids = new WeakMap();
+let lastId = 0;
+
+const engineReady = (async () => {
+  const wasm = Uint8Array.from(atob($('wasm').textContent.trim()), c => c.charCodeAt(0));
+  try {
+    const boot = `let run;
+      const io = {read: (f, at, n) =>
+        new Uint8Array(new FileReaderSync().readAsArrayBuffer(f.slice(at, at + n)))};
+      onmessage = async ({data: {n, rest}}) => {
+        try {
+          if (n) postMessage({n, value: run(...rest)});
+          else run = await engine(io, rest), postMessage({n});
+        } catch (e) {
+          postMessage({n, error: e.message || String(e)});
+        }
+      };`;
+    const w = new Worker(URL.createObjectURL(new Blob([$('engine').textContent, boot],
+      {type: 'text/javascript'}))), waits = new Map();
+    let last = 0;
+    const post = (n, rest) => new Promise((yes, no) => {
+      waits.set(n, [yes, no]);
+      w.postMessage({n, rest});
+    });
+    w.onmessage = ({data: {n, value, error}}) => {
+      const [yes, no] = waits.get(n);
+      waits.delete(n);
+      if (error) no(new Error(error));
+      else yes(value);
+    };
+    w.onerror = e => {
+      for (const [, no] of waits.values()) no(e);
+      waits.clear();
+    };
+    await post(0, wasm);
+    return (...rest) => post(++last, rest);
+  } catch {
+    /* no worker: the same here, over the whole file held in memory */
+    const held = new WeakMap();
+    const run = await engine({read: (f, at, n) => held.get(f).subarray(at, at + n)}, wasm);
+    return async (name, id, f, ...rest) => {
+      if (f && !held.has(f)) held.set(f, new Uint8Array(await f.arrayBuffer()));
+      return run(name, id, f, ...rest);
+    };
+  }
+})();
+const ask = async (name, f, ...rest) => {
+  const call = await engineReady;
+  if (!f) return call(name);
+  if (!ids.has(f)) ids.set(f, ++lastId);
+  return call(name, ids.get(f), f, ...rest);
+};
+
+/* ----------------------------------------------------------------------------- the windows */
+
+/* A window: its lines (texts, or pairs for a table), its buttons, maybe a field. It gives the
+ * button pressed, '' for none, and what the field holds. Enter in the field presses the first
+ * button, or the one that entered() names. */
+let asked = 0;
+function box(title, lines, buttons, field, entered = () => buttons[0]) {
+  const d = $('box'), input = make('input'), menu = make('menu'), mine = ++asked;
+  const pairs = lines.length && lines.every(Array.isArray);
+  const body = pairs ? [make('dl', '', ...lines.flatMap(([k, v]) =>
+    [make('dt', '', k), make('dd', '', v)]))] : lines.map(s => make('p', '', s));
+  return new Promise(done => {
+    const end = key => {
+      if (mine !== asked) return;
+      asked++;
+      d.close();
+      done({key, text: input.value.trim()});
+    };
+    for (const b of buttons) {
+      const e = make('button', '', b);
+      e.onclick = () => end(b);
+      menu.append(e);
+    }
+    input.value = field || '';
+    const mark = () => [...menu.children].forEach((e, i) =>
+      e.classList.toggle('on', buttons[i] === entered(input.value.trim())));
+    input.oninput = mark;
+    mark();
+    d.replaceChildren(make('h2', '', title), ...body, ...field === undefined ? [] : [input], menu);
+    d.oncancel = e => {
+      e.preventDefault();
+      end('');
+    };
+    d.onclose = () => d.open || end('');
+    d.onkeydown = e => {
+      const list = [...menu.children], at = list.indexOf(document.activeElement);
+      if (e.key === 'Enter' && document.activeElement === input) end(entered(input.value.trim()));
+      else if (field !== undefined && document.activeElement === input) return;
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        list[(at + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].focus();
+      } else if (e.key.length === 1) {
+        const n = buttons.findIndex(b => b[0].toLowerCase() === e.key.toLowerCase());
+        const plain = {y: 0, n: 1}[e.key.toLowerCase()];
+        if (n < 0 && (plain === undefined || buttons.length !== 2)) return;
+        end(buttons[n < 0 ? plain : n]);
+      } else return;
+      e.preventDefault();
+    };
+    d.showModal();
+    if (field === undefined) menu.firstChild.focus();
+    else {
+      input.focus();
+      input.setSelectionRange(0, field.replace(/(?!^)\.[^.]*$/, '').length);
+    }
+  });
+}
+const say = (title, ...lines) => box(title, lines, ['OK']);
+const sure = async (title, question) =>
+  (await box(title, [question], [t('Yes'), t('No')])).key === t('Yes');
+
+/* A long work's window: it comes after a while, shows how far the work is, and can stop it. */
+function progress(title) {
+  const d = $('box'), bar = make('progress'), line = make('p', '', '\u00a0');
+  const stop = make('button', '', t('Cancel'));
+  let stopped = false;
+  bar.max = 1;
+  bar.value = 0;
+  stop.onclick = () => stopped = true;
+  const late = setTimeout(() => {
+    asked++;
+    d.replaceChildren(make('h2', '', title), line, bar, make('menu', '', stop));
+    d.onkeydown = d.onclose = null;
+    d.oncancel = e => {
+      e.preventDefault();
+      stopped = true;
+    };
+    d.showModal();
+  }, 300);
+  return {
+    to(part, text) {
+      bar.value = part;
+      line.textContent = text || Math.floor(part * 100) + ' %';
+      if (stopped) throw new DOMException('', 'AbortError');
+    },
+    off() {
+      clearTimeout(late);
+      if (d.open) d.close();
+    },
+  };
+}
+
+/* The whole screen for one thing: a text, bytes, a graph. */
+function viewer(title, tools, ...parts) {
+  const d = $('view'), close = make('button', '', '×');
+  d.replaceChildren(make('header', '', make('h2', '', title), ...tools, close), ...parts);
+  return new Promise(done => {
+    const end = () => {
+      d.onclose = null;
+      if (d.open) d.close();
+      d.replaceChildren();
+      done();
+    };
+    close.onclick = end;
+    d.oncancel = e => {
+      e.preventDefault();
+      end();
+    };
+    d.onclose = end;
+    d.onkeydown = e => {
+      if (e.key === 'F3' || e.key === 'F10') end();
+      else if (!d.keys || !d.keys(e)) return;
+      e.preventDefault();
+    };
+    d.keys = null;
+    d.tabIndex = -1;
+    d.showModal();
+    d.focus();
+  });
+}
+
+/* --------------------------------------------------------------------- a list of any length */
+
+/* Only the rows in sight are made. A place c has n rows, the chosen one sel and the upper one
+ * first (a part of a row when a finger moved it); c.get(a, b) gives rows, at once or later. */
+function scroller(box, cells, pick) {
+  const win = make('div', 'win'), tall = make('div');
+  let c = null, turn = 0, set = -1;
+  box.append(win, tall);
+  const sizes = () => {
+    const row = parseFloat(getComputedStyle(box).getPropertyValue('--row'));
+    const high = box.clientHeight, all = Math.min(c.n * row, 8e6);
+    return {row, high, all, room: high / row, max: Math.max(0, c.n - high / row)};
+  };
+  const list = {
+    async paint() {
+      if (!c || !box.clientHeight) return win.replaceChildren();
+      const {row, high, all, room, max} = sizes(), mine = ++turn;
+      c.first = clamp(c.first, 0, max);
+      tall.style.height = all + 'px';
+      const top = max ? c.first / max * (all - high) : 0;
+      if (Math.abs(top - box.scrollTop) >= 1) box.scrollTop = top;
+      set = box.scrollTop;
+      const a = Math.floor(c.first), b = Math.min(c.n, a + Math.ceil(room) + 1);
+      const from = c, got = await c.get(a, b);
+      if (mine !== turn || c !== from) return;
+      win.style.transform = `translateY(${(a - c.first) * row}px)`;
+      win.replaceChildren(...got.map((it, i) => {
+        const [left, right, cls] = cells(c, it);
+        return make('div', 'r ' + (cls || '') + (a + i === c.sel ? ' s' : ''),
+          make('span', '', left), make('span', '', right || ''));
+      }));
+    },
+    show(place) {
+      c = place;
+      return list.paint();
+    },
+    /* the chosen row in sight */
+    reach() {
+      const {room} = sizes();
+      if (c.sel < c.first) c.first = c.sel;
+      else if (c.sel + 1 > c.first + room) c.first = Math.ceil(c.sel + 1 - room);
+      return list.paint();
+    },
+    page: () => c ? Math.max(1, Math.floor(sizes().room) - 1) : 1,
+  };
+  box.onscroll = () => {
+    if (!c || Math.abs(box.scrollTop - set) < 1) return;
+    const {high, all, max} = sizes();
+    c.first = all > high ? box.scrollTop / (all - high) * max : 0;
+    list.paint();
+  };
+  box.onclick = e => {
+    if (!pick || !c) return;
+    const i = Math.floor(c.first + (e.clientY - box.getBoundingClientRect().top) / sizes().row);
+    if (i < c.n) pick(i);
+  };
+  return list;
+}
+
+/* ------------------------------------------------- the places: a folder, a file, its values */
+
+const UP = {up: true, name: '..'};
+const BOX = /\.m[ul]f.?$/i;     // the extension is the mark, MUF or MLF and the profile's letter
+const words = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
+const extension = s => s.includes('.', 1) ? s.slice(s.lastIndexOf('.') + 1) : '';
+const base = s => s.replace(/(?!^)\.[^.]*$/, '');
+const byName = (a, b) => words.compare(a.name, b.name);
+const SORTS = {
+  Name: byName,
+  Extension: (a, b) => words.compare(extension(a.name), extension(b.name)) || byName(a, b),
+  Time: (a, b) => (a.time || 0) - (b.time || 0),
+  Size: (a, b) => (a.size || 0) - (b.size || 0),
+  Unsorted: null,
+};
+
+/* A list put in the panel's order, folders above files; the cursor stays on what it was on. */
+function arrange(p, c) {
+  if (!c.all) {
+    if (c.back !== set.back[p.i] && c.sel) c.sel = c.n - c.sel;
+    c.back = set.back[p.i];
+    return;
+  }
+  const at = c.list && c.list[c.sel], sort = SORTS[set.by[p.i]], a = [...c.all];
+  if (sort) a.sort(sort);
+  if (set.back[p.i]) a.reverse();
+  a.sort((x, y) => !!y.dir - !!x.dir);
+  c.list = c.inner ? [UP, ...a] : a;
+  c.n = c.list.length;
+  c.get = (x, y) => c.list.slice(x, y);
+  const i = at ? c.list.findIndex(e => e === at || e.name === at.name && e.i === at.i) : -1;
+  c.sel = i < 0 ? clamp(c.sel, 0, Math.max(0, c.n - 1)) : i;
+}
+
+/* The names come first, the sizes and times after them: a large folder shows at once. */
+async function read(p, c) {
+  const all = [];
+  for await (const h of c.h.values()) all.push({name: h.name, h, dir: h.kind === 'directory'});
+  c.all = all;
+  arrange(p, c);
+  const files = all.filter(e => !e.dir);
+  let next = 0;
+  Promise.all(count(16).map(async () => {
+    while (next < files.length) {
+      const e = files[next++];
+      try {
+        e.file = await e.h.getFile();
+        e.size = e.file.size;
+        e.time = e.file.lastModified;
+      } catch { /* gone meanwhile, or not allowed */ }
+    }
+  })).then(() => {
+    if (c.all !== all) return;
+    arrange(p, c);
+    if (here(p) === c) show(p);
+  });
+  return c;
+}
+const folder = (p, h, root) => read(p, {
+  t: 'dir', title: h.name || '/', h, root: root || h, inner: !!root, sel: 0, first: 0,
+});
+const single = files => ({
+  t: 'dir', title: t('Files'), inner: true, sel: 0, first: 0,
+  all: files.map(f => ({name: f.name, file: f, size: f.size, time: f.lastModified})),
+});
+
+/* what lies in a MUF file: its values, its table, the streams it does not describe */
+const inMuf = (f, d) => ({
+  t: 'muf', title: f.name, f, d, inner: true, sel: 0, first: 0,
+  all: [...d.table ? [{name: 'table.csv', text: d.table, size: d.table.length}] : [],
+    ...d.groups.map(g => {
+      const s = d.streams.find(q => q.kind === g.kind);
+      return {name: g.name, g, s, i: g.i, size: s ? s.steps : 0};
+    }),
+    ...d.streams.filter(s => !s.groups.length).map(s => ({name: hex(s.kind), s, bare: true}))],
+});
+const inMlf = (f, d) => ({
+  t: 'mlf', title: f.name, f, d, inner: true, sel: 0, first: 0,
+  all: d.list.map(e => ({...e, name: String(e.i), time: e.second, size: e.length})),
+});
+/* a value's steps, a row each; only those in sight are read */
+function inValue(p, c, it) {
+  const {g, s} = it, time = timing(s), {f, d} = c;
+  const v = {t: 'val', title: g.name, f, d, g, s, time, sel: 0, first: 0, n: s.steps + 1};
+  v.back = set.back[p.i];
+  v.step = i => v.back ? s.steps - i : i - 1;
+  v.row = step => v.back ? s.steps - step : step + 1;
+  v.get = async (a, b) => {
+    const from = Math.max(1, a), out = a ? [] : [UP];
+    if (b <= from) return out;
+    const [lo, hi] = [v.step(from), v.step(b - 1)].sort((x, y) => x - y);
+    let own = s.values && count(g.count).map(k => [s.values[at(d, s, g) + k]]), clock;
+    if (!own) own = await ask('rows', f, g.i, lo, hi + 1);
+    if (s.clock) [clock] = await ask('rows', f, s.clock.g, lo, hi + 1);
+    for (let i = from; i < b; i++) {
+      const step = v.step(i), j = step - lo;
+      const when = time ? time.seconds(clock ? clock[j] : step) : NaN;
+      out.push({step, when, v: own.map(col => col[j])});
+    }
+    return out;
+  };
+  return v;
+}
+/* where a group's values begin in a step */
+const at = (d, s, g) => s.groups.filter(i => d.groups[i].first < g.first)
+  .reduce((n, i) => n + d.groups[i].count, 0);
+/* how long a record is: its longest stream */
+const length = d => Math.max(0, ...d.streams.filter(s => s.mhz).map(s => s.steps * 1000 / s.mhz));
+const rate = s => s.values ? t('constant') : s.mhz ? s.mhz / 1000 + ' Hz' : t('irregular');
+const CODECS = ['raw', 'NRC'];
+const MLF_VALUES = 'Only the program that wrote the file knows its values; mlf2csv exports them.';
+
+/* a row's two texts and its look */
+function cells(c, it) {
+  if (it.up) return ['..', '', 'dir'];
+  if (c.t === 'dir') {
+    return [it.name, it.dir ? t('folder') : it.size === undefined ? '' : num(it.size),
+      it.dir || BOX.test(it.name) ? 'dir' : ''];
+  }
+  if (c.t === 'muf') {
+    if (it.text !== undefined) return [it.name, num(it.size) + ' B', 'dir'];
+    if (it.bare) return [it.name, t('bytes, not described'), 'dim'];
+    return [it.name.padEnd(9) + it.g.unit, num(it.size), 'val'];
+  }
+  if (c.t === 'val') {
+    const left = it.when === it.when ? span(it.when, c.time.places, length(c.d))
+      : t('step {0}', num(it.step));
+    const some = it.v.some(v => v === v);
+    return [left, some ? it.v.map(v => fit(c.g, v) || '—').join('  ') : '—', some ? 'val' : 'dim'];
+  }
+  return it.type ? [(it.type === 1 ? t('segment') : t('config')).padEnd(9) + num(it.second),
+    num(it.size) + ' B', it.type === 1 ? 'val' : 'dir'] : [t('damaged'), '', 'bad'];
+}
+function heads(c) {
+  if (c.t === 'dir') return [t('Name'), t('Size')];
+  if (c.t === 'muf') return [t('Value'), t('Steps')];
+  if (c.t === 'mlf') return [t('Part and its second'), t('Size')];
+  const names = columns(c.d, c.s).filter(q => q.g.i === c.g.i).map(q => q.name).join('  ');
+  return [t(c.time ? 'Elapsed time' : 'Step'), names + (c.g.unit ? ' ' + c.g.unit : '')];
+}
+/* the line under a panel */
+function about(c, it) {
+  if (!it || it.up) return '';
+  if (c.t === 'dir') return it.name + (it.time ? '  ' + stamp(it.time) : '');
+  if (c.t === 'muf') {
+    if (!it.g) return it.name;
+    return [it.name, rate(it.s), it.s.mhz ? span(it.s.steps * 1000 / it.s.mhz, 0, length(c.d)) : '']
+      .filter(Boolean).join('  ');
+  }
+  if (c.t === 'val') {
+    return [it.when === it.when ? utc(c.d, it.when, c.time.places) : '',
+      t('step {0}', num(it.step))].filter(Boolean).join('  ');
+  }
+  return it.type ? '# ' + it.i + '  ' + t('at byte {0}', num(it.offset)) : '# ' + it.i;
+}
+
+/* ------------------------------------------------------------------------------ the panels */
+
+let act = 0;
+const here = p => p.st[p.st.length - 1];
+const item = async c => c && c.n ? (await c.get(c.sel, c.sel + 1))[0] : null;
+const P = [0, 1].map(i => {
+  const p = {i, st: [], turn: 0, title: make('legend'), head: make('div', 'head'),
+    rows: make('div', 'rows'), foot: make('div', 'foot'), start: make('div', 'start')};
+  p.box = make('fieldset', '', p.title, p.start, p.head, p.rows, p.foot);
+  p.list = scroller(p.rows, cells, n => {
+    if (p.fresh || here(p).sel !== n) choose(p, n);
+    else run(enter)(p);
+    p.fresh = false;
+  });
+  /* the first touch of the other panel only makes it the one in use */
+  p.box.addEventListener('pointerdown', () => {
+    p.fresh = act !== i;
+    if (p.fresh) turnTo(i);
+  });
+  $('panes').append(p.box);
+  return p;
+});
+
+async function show(p) {
+  const c = here(p);
+  p.box.classList.toggle('on', P[act] === p);
+  p.title.textContent = c ? p.st.map(s => s.title).join('/') : NAME;
+  p.start.hidden = !!c;
+  p.head.hidden = p.rows.hidden = p.foot.hidden = !c;
+  if (c) p.head.replaceChildren(...heads(c).map(s => make('span', '', s)));
+  else {
+    const open = make('button', '', t('Open folder…')), files = make('button', '', t('Open file…'));
+    open.onclick = () => run(openFolder)(p);
+    files.onclick = () => openFiles(p);
+    const only = t('This browser opens files only; Chrome and Edge open folders.');
+    p.start.replaceChildren(...window.showDirectoryPicker ? [open, files]
+      : [files, make('div', '', only)]);
+  }
+  await Promise.all([p.list.show(c), foot(p)]);
+}
+async function foot(p) {
+  const c = here(p), mine = ++p.turn, it = await item(c);
+  if (mine !== p.turn || c !== here(p)) return;
+  p.foot.textContent = c ? about(c, it) : '';
+  if (P[act] === p) keys(c, it);
+}
+const showAll = () => {
+  document.documentElement.lang = set.lang;
+  bar();
+  return Promise.all(P.map(show));
+};
+function turnTo(i) {
+  act = i;
+  return Promise.all(P.map(show));
+}
+function choose(p, n) {
+  const c = here(p);
+  if (!c || !c.n) return;
+  c.sel = clamp(n, 0, c.n - 1);
+  p.list.reach();
+  foot(p);
+}
+const go = (p, c) => {
+  arrange(p, c);
+  p.st.push(c);
+  return show(p);
+};
+/* a panel's folder read again; one that is gone meanwhile is left for the one above it */
+async function reread(p) {
+  for (let c = here(p); c && c.h; c = here(p)) {
+    try {
+      return await read(p, c);
+    } catch {
+      p.st.pop();
+    }
+  }
+}
+async function leave(p) {
+  p.st.pop();
+  await reread(p);
+  return show(p);
+}
+/* the folders in both panels read again, the cursor of one put on a name if it is given */
+async function again(p, name) {
+  for (const q of P) {
+    await reread(q);
+    const c = here(q), i = q === p && c && c.list ? c.list.findIndex(e => e.name === name) : -1;
+    if (i >= 0) c.sel = i;
+  }
+  await Promise.all(P.map(show));
+  P.forEach(q => here(q) && q.list.reach());
+}
+
+async function openFolder(p) {
+  const h = await showDirectoryPicker({id: p.i ? 'right' : 'left'}), q = P[1 - p.i];
+  p.st = [await folder(p, h)];
+  if (!q.st.length) q.st = [await folder(q, h)];
+  return turnTo(p.i);
+}
+function openFiles(p) {
+  const pick = $('pick');
+  pick.value = '';
+  pick.onchange = () => run(async () => {
+    const files = [...pick.files], c = single(files);
+    if (!files.length) return;
+    arrange(p, c);
+    p.st = [c];
+    if (files.length === 1) {
+      const d = await ask('look', files[0]);
+      if (d) p.st = [d.kind === 'muf' ? inMuf(files[0], d) : inMlf(files[0], d)];
+      arrange(p, here(p));
+    }
+    await turnTo(p.i);
+  })();
+  pick.click();
+}
+
+/* ----------------------------------------------------------------- what the keys and menus do */
+
+let busy = false;
+const run = f => async (...a) => {
+  if (busy) return;
+  busy = true;
+  try {
+    await f(...a);
+  } catch (e) {
+    if (e.name !== 'AbortError') await say(t('It did not work'), e.message || String(e));
+  }
+  busy = false;
+};
+const file = async it => it.h ? it.h.getFile() : it.file;      // as it is now on the disk
+const folderIn = p => [...p.st].reverse().find(c => c.h);
+/* where an export goes: the other panel's folder, or this one's, or the browser's downloads */
+const target = p => folderIn(P[1 - p.i]) || folderIn(p) || null;
+const where = c => c ? c.title : t('the downloads');
+async function allowed(c) {
+  const h = c.root;
+  if (h.requestPermission && await h.requestPermission({mode: 'readwrite'}) !== 'granted') {
+    throw new Error(t('The browser was not allowed to write into {0}.', h.name));
+  }
+}
+async function find(h, name) {
+  for (const get of ['getFileHandle', 'getDirectoryHandle']) {
+    try {
+      return await h[get](name);
+    } catch (e) {
+      if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e;
+    }
+  }
+  return null;
+}
+const nameFor = s => s.replace(/[\\/:*?"<>|\0-\x1f]/g, '_').trim() || '_';
+
+/* a file being written: into a folder, or into the browser's downloads */
+async function writer(h, name) {
+  if (!h) {
+    const parts = [];
+    return {
+      write: (data, place) => place === undefined ? parts.push(data) : parts[0] = data,
+      close() {
+        const a = make('a');
+        a.download = name;
+        a.href = URL.createObjectURL(new Blob(parts));
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      },
+      stop() {},
+    };
+  }
+  const old = await find(h, name);
+  const w = await (await h.getFileHandle(name, {create: true})).createWritable();
+  return {
+    write: (data, place) => w.write(place === undefined ? data
+      : {type: 'write', position: place, data}),
+    close: () => w.close(),
+    async stop() {
+      await w.abort();
+      if (!old) await h.removeEntry(name);
+    },
+  };
+}
+/* one of the engine's long works, its pieces written as they come: outs[to] is a file's name */
+async function work(title, f, what, options, h, outs) {
+  const p = progress(title), open = {};
+  try {
+    await ask('begin', f, what, options);
+    for (;;) {
+      const r = await ask('go');
+      for (const o of r.out || []) {
+        open[o.to] = open[o.to] || await writer(h, outs[o.to]);
+        await open[o.to].write(o.data, o.at);
+      }
+      if (r.done) {
+        for (const w of Object.values(open)) await w.close();
+        return r;
+      }
+      p.to(r.part);
+    }
+  } catch (e) {
+    for (const w of Object.values(open)) await w.stop();
+    throw e;
+  } finally {
+    p.off();
+  }
+}
+/* where to, under what name; what is there already is overwritten only when agreed */
+async function into(p, title, lines, name, names = n => [n]) {
+  const c = target(p), a = await box(title, [...lines, t('To: {0}', where(c))],
+    [t('Write'), t('Cancel')], name);
+  if (a.key !== t('Write') || !a.text) return null;
+  if (c) {
+    await allowed(c);
+    for (const n of names(a.text)) {
+      if (!await find(c.h, n)) continue;
+      if (!await sure(title, t('{0} exists. Overwrite it?', n))) return null;
+    }
+  }
+  return {h: c && c.h, name: a.text};
+}
+
+async function enter(p) {
+  const c = here(p), it = await item(c);
+  if (!c) return window.showDirectoryPicker ? openFolder(p) : openFiles(p);
+  if (!it) return;
+  if (it.up) return leave(p);
+  if (c.t === 'dir') {
+    if (it.dir) return go(p, await folder(p, it.h, c.root));
+    const f = await file(it), d = await ask('look', f);
+    if (d) return go(p, d.kind === 'muf' ? inMuf(f, d) : inMlf(f, d));
+    if (BOX.test(it.name)) {
+      await say(it.name, t('Neither the head of this file nor its mirror can be read.'));
+    }
+    return showFile(f);
+  }
+  if (c.t === 'muf' && it.g) return it.size ? go(p, inValue(p, c, it)) : undefined;
+  return look(p);
+}
+
+/* F1 */
+async function info(p) {
+  const c = here(p), it = await item(c);
+  if (!it) return;
+  let d = c.d, f = c.f;
+  if (c.t === 'dir') {
+    if (it.up || it.dir) return say(it.up ? c.title : it.name, [t('Kind'), t('folder')]);
+    f = await file(it);
+    d = BOX.test(it.name) ? await ask('look', f) : null;
+  }
+  const lines = [];
+  const add = (k, v) => v !== '' && lines.push([k, String(v)]);
+  if (c.t === 'dir' || it.up) {
+    add(t('Size'), num(f.size) + ' B');
+    add(t('Changed'), stamp(f.lastModified));
+    if (d) add(t('Kind'), d.mark + (d.mirror ? ', ' + t('its head read from the mirror') : ''));
+    if (d && d.kind === 'muf') {
+      add(t('Start'), utc(d, 0, 0) || t('not known'));
+      add(t('Length'), span(length(d), 0, length(d)));
+      add(t('Session'), d.session);
+      add(t('Device'), [d.unit || '', d.name].filter(Boolean).join('  '));
+      add(t('Firmware'), d.firmware === '0.0.0' ? '' : d.firmware);
+      for (const s of d.streams) {
+        add(hex(s.kind), rate(s) + ', ' + (s.groups.map(i => d.groups[i].name).join(' ') ||
+          t('bytes, not described')));
+      }
+    } else if (d) {
+      add(t('In the series'), d.sequence);
+      add(t('First second'), num(d.first));
+      add(t('Source'), d.source);
+      add(t('Parts'), num(d.list.length));
+      add(t('Sections'), d.sections.map(([id, n]) => id + ': ' + num(n) + ' B').join(', '));
+      add(t('Values'), t(MLF_VALUES));
+    }
+    return say(f.name, ...lines);
+  }
+  if (c.t === 'mlf') {
+    if (!it.type) return say('# ' + it.i, t('damaged'));
+    const [q] = await ask('parts', f, [it.i]);
+    add(t('Kind'), it.type === 1 ? t('segment') : t('config'));
+    if (q.type) {
+      add(t('First second'), num(q.first));
+      if (it.type === 1) add(t('Last second'), num(q.last));
+      if (it.type === 1) add(t('Codec'), CODECS[q.codec] || q.codec);
+      add(t('Size'), num(it.length) + ' B, ' + t('decoded {0} B', num(q.size)));
+    } else add(t('Size'), num(it.length) + ' B, ' + t('damaged'));
+    add(t('Place'), t('at byte {0}', num(it.offset)));
+    return say('# ' + it.i, ...lines);
+  }
+  if (c.t === 'val') {
+    add(t('Step'), num(it.step));
+    if (it.when === it.when) add(t('Elapsed time'), span(it.when, c.time.places, length(d)));
+    if (it.when === it.when) add('UTC', utc(d, it.when, c.time.places));
+    columns(d, c.s).filter(q => q.g.i === c.g.i).forEach((q, i) =>
+      add(q.name, (fit(c.g, it.v[i]) || '—') + ' ' + c.g.unit));
+    return say(c.g.name, ...lines);
+  }
+  if (!it.g) return say(it.name, [t('Kind'), it.bare ? t('bytes, not described') : t('text')]);
+  const {g, s} = it, real = 'efd'.indexOf(g.type), size = 'bBhHiIqQ'.indexOf(g.type);
+  add(t('Unit'), g.unit);
+  add(t('Rate'), rate(s));
+  add(t('Steps'), num(s.steps) + (g.count > 1 ? ' × ' + g.count : ''));
+  add(t('Kept as'), real >= 0 ? 'float' + [16, 32, 64][real]
+    : size >= 0 ? (size & 1 ? 'uint' : 'int') + (8 << (size >> 1)) : g.type);
+  const sum = g.add ? '(raw' + (g.add < 0 ? ' − ' : ' + ') + Math.abs(g.add) + ')' : 'raw';
+  add(t('Scale'), sum + (g.mantissa === 1 ? '' : ' × ' + g.mantissa) +
+    (g.exp ? ' × 10^' + g.exp : ''));
+  add(t('Range'), g.range ? g.range + ' ' + g.unit : '');
+  return say(g.name, ...lines);
+}
+
+/* F2 */
+async function check(p) {
+  const c = here(p), it = await item(c);
+  if (!it) return;
+  const f = c.f || await file(it), d = c.d || await ask('look', f);
+  if (!d) return say(f.name, t('Neither the head of this file nor its mirror can be read.'));
+  const r = await work(t('Check'), f, 'check', {}, null, {}), lines = [];
+  if (d.kind === 'muf') {
+    lines.push([t('Blocks'), num(r.all)], [t('Whole'), num(r.whole + d.heads)],
+      [t('Damaged'), num(r.damaged)], [t('Lost'), num(r.lost)], [t('Empty'), num(r.empty)],
+      [t('Head'), r.own ? t('whole') : t('damaged, its mirror read')],
+      [t('Mirror of the head'), r.twin ? t('whole') : t('none')],
+      [t('Closed by its end block'), r.closed ? t('yes') : t('no')]);
+  } else {
+    lines.push([t('Parts'), num(r.all)], [t('Whole'), num(r.whole)],
+      [t('Damaged'), num(r.damaged)],
+      [t('Head'), r.own ? t('whole') : t('damaged, its mirror read')]);
+  }
+  const bad = r.damaged + (r.lost || 0) + !r.own;
+  lines.push(['', bad ? t('Damage found; the rest can be read.') : t('No damage found.')]);
+  return say(f.name, ...lines);
+}
+
+/* F3: a file's text or bytes, a value's graph */
+async function look(p) {
+  const c = here(p), it = await item(c);
+  if (!it || it.up || it.dir) return;
+  if (c.t === 'dir') return showFile(await file(it));
+  if (c.t === 'mlf') {
+    const b = await ask('bytes', c.f, it.i);
+    return b ? showFile(new File([b], c.title + ' # ' + it.i), true)
+      : say('# ' + it.i, t('damaged'));
+  }
+  if (it.text !== undefined) return showFile(new File([it.text], it.name));
+  const g = c.g || it.g, s = c.s || it.s;
+  if (!g || s.steps < 2 || s.values) return;
+  const step = await graph(c, g, s, c.t === 'val' ? it.step : null);
+  if (c.t === 'val' && step !== null) choose(p, c.row(step));
+}
+async function showFile(f, bytes) {
+  const MOST = 1 << 22, sample = new Uint8Array(await f.slice(0, 4096).arrayBuffer());
+  const seen = new TextDecoder().decode(sample);
+  const odd = (seen.match(/[\0-\x08\x0e-\x1f\x7f\ufffd]/g) || []).length;
+  if (!bytes && odd <= seen.length * .15) {
+    const pre = make('pre', '', await f.slice(0, MOST).text());
+    const done = viewer(f.name + (f.size > MOST ? ' — ' + t('its first {0} B', num(MOST)) : ''),
+      [], pre);
+    pre.tabIndex = 0;
+    pre.focus();
+    return done;
+  }
+  const W = innerWidth > 700 ? 16 : 8, rows = make('div', 'rows');
+  const list = scroller(rows, (_, s) => [s]);
+  const c = {n: Math.ceil(f.size / W), sel: -1, first: 0, async get(a, b) {
+    const d = new Uint8Array(await f.slice(a * W, b * W).arrayBuffer());
+    return count(b - a).map(i => {
+      const r = [...d.subarray(i * W, i * W + W)];
+      return ((a + i) * W).toString(16).padStart(8, '0') + '  ' +
+        r.map(v => v.toString(16).padStart(2, '0')).join(' ').padEnd(3 * W) + ' ' +
+        r.map(v => v > 31 && v < 127 ? String.fromCharCode(v) : '.').join('');
+    });
+  }};
+  const done = viewer(f.name + '  ' + num(f.size) + ' B', [], rows);
+  $('view').keys = e => {
+    const by = {ArrowDown: 1, ArrowUp: -1, PageDown: list.page(), PageUp: -list.page(),
+      Home: -c.n, End: c.n}[e.key];
+    if (by) c.first = Math.round(c.first) + by, list.paint();
+    return by;
+  };
+  list.show(c);
+  return done;
+}
+
+/* F5 */
+async function copy(p) {
+  const c = here(p), it = await item(c);
+  if (!it || it.up || it.bare) return;
+  if (c.t === 'dir') {
+    const to = folderIn(P[1 - p.i]);
+    if (!to) return say(t('Copy'), t('Open a folder in the other panel first.'));
+    const a = await box(t('Copy'), [it.name, t('To: {0}', to.title)], [t('Copy'), t('Cancel')],
+      it.name);
+    if (a.key !== t('Copy') || !a.text) return;
+    if (await place(p, it, to, a.text, t('Copy'))) await again(P[1 - p.i], a.text);
+    return;
+  }
+  const g = c.g || it.g, own = base(c.f.name);
+  if (g) {
+    const o = await into(p, t('Copy'), [t('{0} as a CSV table', g.name)],
+      nameFor(own + '_' + g.name) + '.csv');
+    if (!o) return;
+    await work(t('Copy'), c.f, 'csv', {g: g.i, raw: set.raw}, o.h, {[g.kind]: o.name});
+    return again();
+  }
+  const table = it.text !== undefined, bytes = table ? it.text : await ask('bytes', c.f, it.i);
+  if (bytes === null) return say('# ' + it.i, t('damaged'));
+  const o = await into(p, t('Copy'), [table ? it.name : '# ' + it.i],
+    own + '_' + (table ? 'table.csv' : String(it.i).padStart(6, '0') + '.bin'));
+  if (!o) return;
+  const w = await writer(o.h, o.name);
+  await w.write(bytes);
+  await w.close();
+  return again();
+}
+/* a file or a whole folder put into another folder; false when it was not done */
+async function place(p, it, to, name, title = t('Rename or move')) {
+  const from = folderIn(p);
+  if (from && await from.h.isSameEntry(to.h) && name === it.name) {
+    await say(it.name, t('It is there already.'));
+    return false;
+  }
+  if (it.dir && await it.h.resolve(to.h)) {
+    await say(it.name, t('A folder cannot go into itself.'));
+    return false;
+  }
+  await allowed(to);
+  const old = await find(to.h, name);
+  if (old && (it.dir || old.kind === 'directory')) throw new Error(t('{0} exists already.', name));
+  if (old && !await sure(title, t('{0} exists. Overwrite it?', name))) return false;
+  const bar = progress(name), PIECE = 1 << 23;
+  const put = async (h, dir, n) => {
+    if (h.kind === 'directory') {
+      const d = await dir.getDirectoryHandle(n, {create: true});
+      for await (const e of h.values()) await put(e, d, e.name);
+      return;
+    }
+    const f = h.getFile ? await h.getFile() : h, w = await writer(dir, n);
+    try {
+      for (let i = 0; i < f.size; i += PIECE) {
+        bar.to(i / f.size, n);
+        await w.write(f.slice(i, i + PIECE));
+      }
+      await w.close();
+    } catch (e) {
+      await w.stop();
+      throw e;
+    }
+  };
+  try {
+    await put(it.h || it.file, to.h, name);
+  } finally {
+    bar.off();
+  }
+  return true;
+}
+
+/* F6: rename or move; inside a record, every value to CSV, a file for each stream */
+async function move(p) {
+  const c = here(p), it = await item(c);
+  if (c && (c.t === 'muf' || c.t === 'val')) return csv(p);
+  if (!it || it.up || !c.h) return;
+  const to = folderIn(P[1 - p.i]), other = to && !await c.h.isSameEntry(to.h);
+  const there = other && t('Move to {0}', to.title), name = t('Rename');
+  /* Enter in the field: a name left as it was moves, a changed one renames */
+  const a = await box(t('Rename or move'), [it.name], [...other ? [there] : [], name, t('Cancel')],
+    it.name, text => other && text === it.name ? there : name);
+  const moving = other && a.key === there;
+  if (!a.text || !moving && (a.key !== name || a.text === it.name)) return;
+  await allowed(c);
+  if (moving) {
+    if (!await place(p, it, to, a.text)) return;
+    await c.h.removeEntry(it.name, {recursive: true});
+    return again(P[1 - p.i], a.text);
+  }
+  const free = async () => {
+    if (await find(c.h, a.text)) throw new Error(t('{0} exists already.', a.text));
+  };
+  if (a.text.toLowerCase() === it.name.toLowerCase()) {
+    /* only the letters' size changes; on some disks both names are one file: by way of a third */
+    const by = a.text + '.' + Date.now();
+    await place(p, it, c, by);
+    await c.h.removeEntry(it.name, {recursive: true});
+    const h = await find(c.h, by);
+    await place(p, {name: by, h, dir: it.dir}, c, a.text);
+    await c.h.removeEntry(by, {recursive: true});
+  } else {
+    await free();
+    try {
+      if (it.dir) throw new TypeError('a folder');
+      await it.h.move(a.text);
+    } catch {
+      if (await find(c.h, a.text) && !await find(c.h, it.name)) return again(p, a.text);
+      if (await place(p, it, c, a.text)) await c.h.removeEntry(it.name, {recursive: true});
+    }
+  }
+  return again(p, a.text);
+}
+async function csv(p) {
+  const {f, d} = here(p), own = base(f.name), outs = {};
+  const kinds = d.streams.filter(s => s.groups.length).map(s => s.kind);
+  const names = n => kinds.map(k => n + '_stream_' + hex(k).slice(2) + '.csv');
+  const o = await into(p, t('Export to CSV'), [t('Every value, a file for each stream:'),
+    names(own).join('\n')], own, names);
+  if (!o) return;
+  names(o.name).forEach((n, i) => outs[kinds[i]] = n);
+  await work(t('Export to CSV'), f, 'csv', {raw: set.raw}, o.h, outs);
+  return again();
+}
+async function sql(p) {
+  const c = here(p), it = await item(c);
+  if (!c) return;
+  const f = c.f || (it && !it.dir && !it.up ? await file(it) : null);
+  const d = c.d || (f ? await ask('look', f) : null);
+  if (!d) return say(t('Export to SQL'), t('Choose a MUF file first.'));
+  if (d.kind === 'mlf') return noValues();
+  const o = await into(p, t('Export to SQL'), [t('Every value into one SQLite file')],
+    base(f.name) + '.db');
+  if (!o) return;
+  await work(t('Export to SQL'), f, 'sql', {raw: set.raw, name: f.name}, o.h, {0: o.name});
+  return again();
+}
+const noValues = () => say('MLF', t(MLF_VALUES));
+
+/* F7, F8 */
+async function mkdir(p) {
+  const c = here(p);
+  if (!c || !c.h) return;
+  const a = await box(t('Make directory'), [t('In: {0}', c.title)], [t('Make'), t('Cancel')], '');
+  if (a.key !== t('Make') || !a.text) return;
+  await allowed(c);
+  if (await find(c.h, a.text)) throw new Error(t('{0} exists already.', a.text));
+  await c.h.getDirectoryHandle(a.text, {create: true});
+  return again(p, a.text);
+}
+async function remove(p) {
+  const c = here(p), it = await item(c);
+  if (!it || it.up || !c.h) return;
+  const question = it.dir ? 'Delete {0} with everything in it?' : 'Delete {0}?';
+  if (!await sure(t('Delete'), t(question, it.name))) return;
+  await allowed(c);
+  await c.h.removeEntry(it.name, {recursive: true});
+  return again();
+}
+
+/* ------------------------------------------------------------------------------- the graph */
+
+const LINES = ['#ffff55', '#55ffff', '#ff55ff'];        // apart for the colour-blind too
+
+/* A value over time: each column of the picture the lowest and the highest in it, so that no peak
+ * is lost, however long the record. It gives the step pointed at last. */
+async function graph(c, g, s, point) {
+  const all = s.steps, time = s.clock ? null : timing(s), least = Math.min(all, 8);
+  const cv = make('canvas'), read = make('div'), X = cv.getContext('2d');
+  const cols = columns(c.d, s).filter(q => q.g.i === g.i);
+  const tool = (label, title, f) => {
+    const b = make('button', '', label);
+    b.title = title;
+    b.onclick = f;
+    return b;
+  };
+  let from = 0, to = all, first = 0, data = null, told = null, left = 0, wide = 1, open = true;
+  read.id = 'read';
+
+  const ks = () => count(Math.min(3, g.count - first)).map(k => first + k);
+  const px = step => left + (step - from) / (to - from) * wide;
+  const draw = () => {
+    const d = devicePixelRatio || 1, W = cv.width = Math.round(cv.clientWidth * d);
+    const H = cv.height = Math.round(cv.clientHeight * d), top = 10 * d, low = H - 28 * d;
+    if (!W || !H) return;
+    X.font = 13 * d + 'px ' + getComputedStyle(document.body).fontFamily;
+    /* up and down: what is in sight, with a margin; the scale's lines at round numbers */
+    let lo = Infinity, hi = -Infinity;
+    const seen = data ? count(data.n).filter(i => {
+      const at = data.from + (i + .5) * data.w / data.n;
+      return at >= from && at <= to;
+    }) : [];
+    for (const [l, h] of data ? data.cols : []) {
+      for (const i of seen) {
+        if (l[i] < lo) lo = l[i];
+        if (h[i] > hi) hi = h[i];
+      }
+    }
+    if (!(lo <= hi)) [lo, hi] = [0, 1];
+    const more = (hi - lo) * .06 || Math.abs(hi) * .01 || 1;
+    lo -= more;
+    hi += more;
+    const y = v => top + (hi - v) / (hi - lo) * (low - top);
+    const each = round((hi - lo) / Math.max(2, (low - top) / (44 * d)));
+    const small = Math.max(Math.abs(lo), Math.abs(hi)), places = Math.max(0, -Math.floor(
+      Math.log10(each) + 1e-9));
+    const mark = v => small < 1e-3 || small >= 1e7 ? v && (+v.toPrecision(3)).toExponential()
+      : v.toFixed(places);
+    const marks = [];
+    for (let i = Math.ceil(lo / each); i * each <= hi; i++) marks.push(i * each);
+    left = Math.max(...marks.map(v => X.measureText(mark(v)).width), 0) + 14 * d;
+    wide = W - left - 10 * d;
+    X.lineWidth = d;
+    X.strokeStyle = '#3355cc';
+    X.fillStyle = '#00cccc';
+    X.textAlign = 'right';
+    X.textBaseline = 'middle';
+    for (const v of marks) {
+      X.beginPath();
+      X.moveTo(left, y(v));
+      X.lineTo(W, y(v));
+      X.stroke();
+      X.fillText(mark(v), left - 8 * d, y(v));
+    }
+    /* along: the time, or the steps where a stream has no rate */
+    const sec = time ? 1000 / s.mhz : 1, total = time ? length(c.d) : 0;
+    const label = v => time ? span(v, Math.max(0, Math.min(6, -Math.floor(Math.log10(gap) + 1e-9))),
+      total) : num(v);
+    const needs = () => X.measureText(label(to * sec)).width + 24 * d;
+    let gap = time ? TIMES[0] : Math.max(1, round(needs() / wide * (to - from)));
+    for (let i = 1; time && i < TIMES.length && gap / sec / (to - from) * wide < needs(); i++) {
+      gap = TIMES[i];
+    }
+    X.textAlign = 'center';
+    X.textBaseline = 'bottom';
+    for (let i = Math.ceil(from * sec / gap - 1e-9); i * gap <= to * sec; i++) {
+      const at = px(i * gap / sec), half = X.measureText(label(i * gap)).width / 2;
+      X.beginPath();
+      X.moveTo(at, low);
+      X.lineTo(at, low + 5 * d);
+      X.stroke();
+      if (at - half > left - 40 * d && at + half < W) X.fillText(label(i * gap), at, H - 3 * d);
+    }
+    /* the lines, broken where there is a pause or a value is missing */
+    X.save();
+    X.beginPath();
+    X.rect(left, 0, W, H);
+    X.clip();
+    X.lineWidth = 2 * d;
+    X.lineJoin = 'round';
+    (data ? data.cols : []).forEach(([l, h], k) => {
+      const most = Math.max(1, data.n / data.w) * 1.6, dots = wide / (to - from) > 10 * d;
+      let last = -Infinity;
+      X.strokeStyle = X.fillStyle = LINES[k];
+      X.beginPath();
+      for (let i = 0; i < data.n; i++) {
+        if (l[i] !== l[i]) continue;
+        const at = px(data.from + (i + .5) * data.w / data.n);
+        if (i - last > most) X.moveTo(at, y(l[i]) + d);
+        X.lineTo(at, y(l[i]));
+        X.lineTo(at, y(h[i]) - (i - last > most ? d : 0));
+        last = i;
+      }
+      X.stroke();
+      for (let i = 0; dots && i < data.n; i++) {
+        if (l[i] !== l[i]) continue;
+        X.beginPath();
+        X.arc(px(data.from + (i + .5) * data.w / data.n), y(l[i]), 3 * d, 0, 7);
+        X.fill();
+      }
+    });
+    X.restore();
+    if (point !== null && point >= from && point <= to) {
+      const at = px(point);
+      X.lineWidth = d;
+      X.strokeStyle = '#ffffff';
+      X.beginPath();
+      X.moveTo(at, top);
+      X.lineTo(at, low);
+      X.stroke();
+    }
+  };
+  /* the numbers under the title: the names, and what they are at the step pointed at */
+  const write = () => {
+    const out = [];
+    if (told) {
+      if (told.when === told.when) {
+        const p = timing(s).places;
+        out.push(span(told.when, p, length(c.d)), utc(c.d, told.when, p));
+      }
+      out.push(t('step {0}', num(told.step)));
+    } else out.push(rate(s));
+    read.replaceChildren(...out.filter(Boolean).map(v => make('span', '', v)));
+    ks().forEach((k, i) => {
+      const dot = make('u', '', '■');
+      dot.style.color = LINES[i];
+      read.append(make('span', '', dot, ' ' + cols[k].name + ' ',
+        make('b', '', told ? fit(g, told.v[k]) || '—' : ''), ' ' + g.unit));
+    });
+  };
+  const tell = latest(async () => {
+    if (point === null || !open) return;
+    const step = point, own = await ask('rows', c.f, g.i, step, step + 1);
+    const [clock] = s.clock ? await ask('rows', c.f, s.clock.g, step, step + 1) : [];
+    const q = timing(s);
+    told = {step, v: own.map(a => a[0]), when: q ? q.seconds(clock ? clock[0] : step) : NaN};
+    if (open) write();
+  });
+  /* the window read again, from the left as it comes; the old picture stays until it is whole */
+  const load = latest(async late => {
+    if (!open) return;
+    draw();
+    const n = clamp(Math.floor(wide), 1, 4096), w = to - from, a0 = from;
+    const some = Math.max(1, Math.floor(n * 400000 / w)), now = {from, w, n};
+    now.cols = ks().map(() => count(2).map(() => new Float64Array(n).fill(NaN)));
+    const fresh = !data;
+    if (fresh) data = now;
+    for (let a = 0; a < n; a += some) {
+      const b = Math.min(n, a + some);
+      const got = await ask('wave', c.f, g.i, ks(), a0 + Math.ceil(a * w / n),
+        a0 + Math.ceil(b * w / n), b - a);
+      if (late() || !open) return;
+      got.forEach((pair, k) => pair.forEach((v, i) => now.cols[k][i].set(v, a)));
+      if (fresh) draw();
+    }
+    data = now;
+    draw();
+  });
+  const frame = (a, w) => {
+    w = Math.round(clamp(w, least, all));
+    from = Math.round(clamp(a, 0, all - w));
+    to = from + w;
+    draw();
+    load();
+  };
+  const zoom = (by, mid) => {
+    const w = clamp((to - from) * by, least, all), q = (mid - from) / (to - from);
+    frame(mid - q * w, w);
+  };
+  const aim = step => {
+    point = clamp(Math.round(step), 0, all - 1);
+    if (point < from || point > to) frame(point - (to - from) / 2, to - from);
+    draw();
+    tell();
+  };
+  /* of a value with more than three parts the next ones, or the ones before */
+  const others = by => {
+    first = clamp(first + by, 0, 3 * Math.floor((g.count - 1) / 3));
+    data = null;
+    write();
+    load();
+  };
+  const middle = () => point !== null && point >= from && point <= to ? point : (from + to) / 2;
+  const whole = () => frame(0, all);
+  const step = x => from + (x * (devicePixelRatio || 1) - left) / wide * (to - from);
+
+  const fingers = new Map();
+  let pressed = 0, slid = false;
+  cv.onpointerdown = e => {
+    cv.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, e.offsetX);
+    pressed = e.offsetX;
+    slid = fingers.size > 1;
+    if (!slid) aim(step(e.offsetX));
+  };
+  cv.onpointermove = e => {
+    if (!fingers.has(e.pointerId)) return aim(step(e.offsetX));
+    const was = [...fingers.values()], one = step(fingers.get(e.pointerId));
+    fingers.set(e.pointerId, e.offsetX);
+    const now = [...fingers.values()];
+    if (now.length === 1) {
+      slid = slid || Math.abs(e.offsetX - pressed) > 6;
+      if (to - from === all) aim(step(e.offsetX));
+      else if (slid) frame(from + one - step(e.offsetX), to - from);
+    } else {
+      const wider = Math.abs(now[0] - now[1]) || 1, before = Math.abs(was[0] - was[1]) || 1;
+      zoom(before / wider, step((was[0] + was[1]) / 2));
+      frame(from + step((was[0] + was[1]) / 2) - step((now[0] + now[1]) / 2), to - from);
+    }
+  };
+  cv.onpointerup = cv.onpointercancel = e => fingers.delete(e.pointerId);
+  cv.onwheel = e => {
+    e.preventDefault();
+    const by = e.deltaMode ? 33 : 1, along = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (along) frame(from + (e.deltaX || e.deltaY) * by / 1000 * (to - from), to - from);
+    else zoom(1.2 ** (e.deltaY * by / 100), step(e.offsetX));
+  };
+
+  const done = viewer(c.f.name + ': ' + g.name + (g.unit ? ' ' + g.unit : ''), [
+    ...g.count > 3 ? [tool('↓', t('The next three'), () =>
+      others(first + 3 < g.count ? 3 : -first))] : [],
+    tool('−', t('Wider'), () => zoom(2, middle())),
+    tool('+', t('Closer'), () => zoom(.5, middle())),
+    tool('↔', t('The whole record'), whole)], read, cv);
+  $('view').keys = e => {
+    const by = Math.max(1, Math.round((to - from) / wide)) * (e.shiftKey ? 20 : 1);
+    if (e.key === 'ArrowLeft') aim((point === null ? middle() : point) - by);
+    else if (e.key === 'ArrowRight') aim((point === null ? middle() : point) + by);
+    else if (e.key === 'PageDown') frame(from + (to - from), to - from);
+    else if (e.key === 'PageUp') frame(from - (to - from), to - from);
+    else if (e.key === '+' || e.key === '=') zoom(.5, middle());
+    else if (e.key === '-') zoom(2, middle());
+    else if (e.key === 'Home') whole();
+    else if (e.key === 'ArrowDown' && g.count > 3) others(3);
+    else if (e.key === 'ArrowUp' && g.count > 3) others(-3);
+    else return false;
+    return true;
+  };
+  const size = new ResizeObserver(() => open && load());
+  size.observe(cv);
+  write();
+  tell();
+  await done;
+  open = false;
+  size.disconnect();
+  return point;
+}
+/* a round number near v from above, and the round times a scale can go by */
+const round = v => {
+  const p = 10 ** Math.floor(Math.log10(v)), q = v / p;
+  return p * (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10);
+};
+const TIMES = [...count(8).flatMap(i => [1, 2, 5].map(q => +(q * 10 ** (i - 6)).toPrecision(1)))
+  .filter(v => v < 60), 60, 120, 300, 600, 1200, 1800, 3600, 7200, 10800, 21600, 43200,
+...count(7).flatMap(i => [1, 2, 5].map(q => q * 10 ** i * 86400))];
+
+/* ------------------------------------------------------------------------- keys and menus */
+
+/* a key's work, and whether it has any on what the cursor stands on */
+const real = (c, it) => it && !it.up;
+const ACTS = {
+  1: ['Info', info, (c, it) => it],
+  2: ['Check', check, (c, it) => c && (c.f || real(c, it) && BOX.test(it.name) && !it.dir)],
+  3: ['View', look, (c, it) => real(c, it) && !it.dir && !it.bare && (it.text !== undefined ||
+    c.t === 'dir' || c.t === 'mlf' && it.type || (c.s || it.s) && (c.s || it.s).steps > 1)],
+  4: ['Values', enter, (c, it) => c && c.t === 'muf' && it && it.g && it.size],
+  5: ['Copy', copy, (c, it) => real(c, it) && !it.bare && (c.t !== 'mlf' || it.type) &&
+    (c.t !== 'dir' || !!window.showDirectoryPicker)],
+  6: ['Rename or move', move, (c, it) => c && (c.h && real(c, it) || c.t === 'muf' ||
+    c.t === 'val')],
+  7: ['Make directory', mkdir, c => c && c.h],
+  8: ['Delete', remove, (c, it) => c && c.h && real(c, it)],
+};
+const inside = c => c && (c.t === 'muf' || c.t === 'val');
+let nowAt = [null, null];
+const can = n => n === 9 || ACTS[n][2](...nowAt);
+const press = n => {
+  if (n === 9) return menuAt < 0 ? drop(act ? 4 : 0) : drop(-1);
+  return run(async p => {
+    const [, f, has] = ACTS[n], c = here(p);
+    if (has(c, await item(c))) await f(p);
+  })(P[act]);
+};
+function keys(c, it) {
+  const label = KEYS[set.lang].split(' ');
+  nowAt = [c, it];
+  $('keys').replaceChildren(...count(10).map(i => {
+    const n = i + 1, graphs = n === 3 && inside(c) && (!it || it.text === undefined);
+    const b = make('button', n === 10 ? 'tab' : '', make('i', '', n === 10 ? '⇥' : String(n)),
+      make('b', '', graphs ? label[10] : n === 6 && inside(c) ? label[11] : label[i]));
+    b.disabled = n < 10 && !can(n);
+    b.tabIndex = -1;
+    b.onclick = () => n === 10 ? turnTo(1 - act) : press(n);
+    return b;
+  }));
+}
+
+let menuAt = -1, lineAt = 0, lines = [];
+function menus() {
+  const side = i => [
+    ...window.showDirectoryPicker ? [['Open folder…', () => run(openFolder)(P[i])]] : [],
+    ['Open file…', () => openFiles(P[i])], null,
+    ...Object.keys(SORTS).map(s => [s, () => {
+      set.by[i] = s;
+      sorted(i);
+    }, '', set.by[i] === s]), null,
+    ['Reverse', () => {
+      set.back[i] = !set.back[i];
+      sorted(i);
+    }, '', set.back[i]], ['Re-read', () => run(again)(P[i])]];
+  const [c, it] = nowAt;
+  const key = n => [n === 6 && inside(c) ? 'Export to CSV' : n === 3 && inside(c) &&
+    !(it && it.text !== undefined) ? 'Graph' : ACTS[n][0], () => press(n), 'F' + n, false, !can(n)];
+  return [
+    ['Left', side(0)],
+    ['Files', [key(1), key(2), key(3), key(4), key(5), key(6), ['Export to SQL',
+      () => run(sql)(P[act]), '', false, !(c && c.t !== 'mlf' && (c.f || real(c, it) &&
+        BOX.test(it.name)))], key(7), key(8)]],
+    ['Commands', [['The other panel', () => turnTo(1 - act), 'Tab'], ['Swap panels', () => {
+      [P[0].st, P[1].st] = [P[1].st, P[0].st];
+      P.forEach((p, i) => p.st.forEach(q => arrange(P[i], q)));
+      showAll();
+    }], ['Re-read both', () => run(again)()]]],
+    ['Options', ['Language', ...Object.entries(LANGUAGES).map(([code, name]) => [name, () => {
+      set.lang = code;
+      save();
+      showAll();
+    }, '', set.lang === code]), null, ['Export raw values', () => {
+      set.raw = !set.raw;
+      save();
+    }, '', set.raw]]],
+    ['Right', side(1)],
+  ];
+}
+function sorted(i) {
+  save();
+  P[i].st.forEach(c => arrange(P[i], c));
+  show(P[i]).then(() => here(P[i]) && P[i].list.reach());
+}
+function bar() {
+  $('bar').replaceChildren(...menus().map(([name], i) => {
+    const b = make('button', i === menuAt ? 'on' : '', t(name));
+    b.tabIndex = -1;
+    b.onclick = () => drop(i === menuAt ? -1 : i);
+    return b;
+  }), make('span', '', ''));
+  $('bar').lastChild.id = 'clock';
+  tick();
+}
+const tick = () => $('clock').textContent = stamp(Date.now()).slice(11, 16);
+/* menu i let down, −1 none */
+function drop(i, line = 0) {
+  const d = $('drop');
+  menuAt = i;
+  lineAt = line;
+  bar();
+  d.hidden = i < 0;
+  if (i < 0) return;
+  lines = [];
+  d.replaceChildren(...menus()[i][1].map(m => {
+    if (m === null) return make('hr');
+    if (typeof m === 'string') return make('p', '', t(m) + ':');
+    const [name, f, key, on, off] = m, b = make('button', lines.length === lineAt ? 'on' : '',
+      make('span', '', (on ? '• ' : '  ') + t(name)), make('span', '', key || ''));
+    b.disabled = !!off;
+    b.tabIndex = -1;
+    b.onclick = () => {
+      drop(-1);
+      f();
+    };
+    lines.push(b);
+    return b;
+  }));
+  const over = $('bar').children[i].getBoundingClientRect();
+  d.style.top = over.bottom + 'px';
+  d.style.left = Math.max(0, Math.min(over.left, innerWidth - d.offsetWidth)) + 'px';
+}
+addEventListener('pointerdown', e => {
+  if (menuAt >= 0 && !$('drop').contains(e.target) && !$('bar').contains(e.target)) drop(-1);
+});
+
+addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (/^F([1-9]|10)$/.test(e.key)) e.preventDefault();      // the page's keys, not the browser's
+  if ($('box').open || $('view').open) return;
+  const k = e.key, p = P[act], c = here(p), n = /^F[1-9]$/.test(k) ? +k[1] : 0;
+  if (menuAt >= 0) {
+    const all = lines.length;
+    if (k === 'Escape' || k === 'F9' || k === 'F10') drop(-1);
+    else if (k === 'ArrowLeft') drop((menuAt + 4) % 5);
+    else if (k === 'ArrowRight') drop((menuAt + 1) % 5);
+    else if (k === 'ArrowDown') drop(menuAt, (lineAt + 1) % all);
+    else if (k === 'ArrowUp') drop(menuAt, (lineAt + all - 1) % all);
+    else if (k === 'Enter') lines[lineAt].click();
+    else if (!n) return;
+  } else if (n) press(n);
+  else if (k === 'Tab') turnTo(1 - act);
+  else if (k === 'Enter') run(enter)(p);
+  else if (k === 'Backspace' && c && (c.inner || c.t === 'val')) run(leave)(p);
+  else {
+    const by = {ArrowDown: 1, ArrowUp: -1, PageDown: p.list.page(), PageUp: -p.list.page()}[k];
+    const to = k === 'Home' ? 0 : k === 'End' ? Infinity : by && c ? c.sel + by : null;
+    if (to === null || to === undefined) return;
+    choose(p, to);
+  }
+  e.preventDefault();
+});
+addEventListener('resize', () => {
+  drop(-1);
+  P.forEach(p => p.list.paint());
+});
+for (const n of ['dragover', 'drop']) addEventListener(n, e => e.preventDefault());
+setInterval(tick, 5000);
+drop(-1);
+showAll();
+</script>
+</html>

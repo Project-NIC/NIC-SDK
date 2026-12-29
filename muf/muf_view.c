@@ -10,7 +10,7 @@
 static struct muf_reader r;
 static struct muf_block b;
 static uint32_t pos, stop, length, heads, reads;
-static double lo[VIEW_COLS], hi[VIEW_COLS];
+static double lo[VIEW_VALUES][VIEW_COLS], hi[VIEW_VALUES][VIEW_COLS];
 
 static uint32_t g32(const uint8_t *p)
 {
@@ -56,8 +56,8 @@ double view_rate_hz(unsigned g)
 	return s < 0 ? 0 : r.streams[s].rate_mhz / 1000.0;
 }
 
-double *view_lo(void) { return lo; }
-double *view_hi(void) { return hi; }
+double *view_lo(void) { return lo[0]; }
+double *view_hi(void) { return hi[0]; }
 uint32_t view_blocks_read(void) { return reads; }
 
 /* the stream's place among an index's next steps: the constants, timeless, left out */
@@ -123,17 +123,20 @@ uint32_t view_steps(unsigned g)
 	return n;
 }
 
-int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned cols)
+int view_envelopes(unsigned g, unsigned k, unsigned n, uint32_t from, uint32_t to, unsigned cols)
 {
 	const struct muf_group *gp = group(g);
 	int s = gp ? muf_stream_index(&r, gp->stream) : -1, sl = s < 0 ? -1 : slot(s);
 	int drawn = 0;
 
-	if (sl < 0 || k >= gp->count || !cols || cols > VIEW_COLS || to <= from) {
+	if (sl < 0 || !n || n > VIEW_VALUES || k + n > gp->count || !cols || cols > VIEW_COLS ||
+	    to <= from) {
 		return -1;
 	}
-	for (unsigned c = 0; c < cols; c++) {
-		lo[c] = hi[c] = NAN;
+	for (unsigned i = 0; i < n; i++) {
+		for (unsigned c = 0; c < cols; c++) {
+			lo[i][c] = hi[i][c] = NAN;
+		}
 	}
 	reads = 0;
 	pos = heads + range_start(sl, from);
@@ -146,20 +149,40 @@ int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned c
 			break;
 		}
 		for (unsigned i = 0; i < b.steps; i++) {
-			uint32_t n = b.first_step + i;
-			if (n < from || n >= to) {
+			uint32_t at = b.first_step + i;
+			if (at < from || at >= to) {
 				continue;
 			}
-			double v = muf_physical(&r, gp, b.raw + DATA + i * r.streams[s].step_bytes, k);
-			unsigned c = (unsigned)((uint64_t)(n - from) * cols / (to - from));
-			if (isnan(lo[c]) || v < lo[c]) {
-				lo[c] = v;
+			const uint8_t *step = b.raw + DATA + i * r.streams[s].step_bytes;
+			unsigned c = (unsigned)((uint64_t)(at - from) * cols / (to - from)), had = 0;
+			for (unsigned j = 0; j < n; j++) {
+				double v = muf_raw(&r, gp, step, k + j);
+				if (muf_missing(gp, v)) {
+					continue;
+				}
+				if (isnan(lo[j][c]) || v < lo[j][c]) {
+					lo[j][c] = v;
+				}
+				if (isnan(hi[j][c]) || v > hi[j][c]) {
+					hi[j][c] = v;
+				}
+				had = 1;
 			}
-			if (isnan(hi[c]) || v > hi[c]) {
-				hi[c] = v;
-			}
-			drawn++;
+			drawn += had;
+		}
+	}
+	/* the columns stand raw: made physical, and turned round by a scale below zero */
+	for (unsigned i = 0; i < n; i++) {
+		for (unsigned c = 0; c < cols; c++) {
+			double a = muf_scaled(gp, lo[i][c]), z = muf_scaled(gp, hi[i][c]);
+			lo[i][c] = gp->mantissa < 0 ? z : a;
+			hi[i][c] = gp->mantissa < 0 ? a : z;
 		}
 	}
 	return drawn;
+}
+
+int view_envelope(unsigned g, unsigned k, uint32_t from, uint32_t to, unsigned cols)
+{
+	return view_envelopes(g, k, 1, from, to, cols);
 }
