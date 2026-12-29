@@ -100,12 +100,11 @@ when the C has changed. The rest of the page is written by hand and changed in i
 [`tools/muf2csv.c`](tools/muf2csv.c), [`tools/muf.py`](tools/muf.py) and
 [`tools/mlf.py`](tools/mlf.py), and goes through the page by its keys in Chromium.
 
-## Its name and look
+## Its look
 
-The two blue panels and the keys follow the
-[Volkov Commander](https://en.wikipedia.org/wiki/Volkov_Commander), a file manager for DOS, and
-the name says so. It is a model for the look only: none of its code is here. *Matroshka* is MLF's,
-the Matroshka Log File.
+The two blue panels and the keys on the bottom line follow the
+[Volkov Commander](https://en.wikipedia.org/wiki/Volkov_Commander), a file manager for DOS. It is
+a model for the look only: none of its code is here.
 
 ## Acknowledgements
 
