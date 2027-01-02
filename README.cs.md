@@ -64,15 +64,15 @@ Pět věcí, které v žádném návodu nejsou, pro toho, kdo je už dělal. I t
 klidně [e-mailem](mailto:n.i.c.laboratories@gmail.com?subject=NIC-SDK%3A%20technick%C3%A1%20ot%C3%A1zka) a česky.
 
 - **Soubor s místem zabraným předem a výpadek napájení:** co vám FAT nechala?
-  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20record%20file%20with%20its%20room%20taken%20in%20advance%2C%20and%20the%20power%20cut%20in%20the%20middle%3A%20what%20did%20FAT%20leave%20you%3F&body=A%20record%20file%20with%20its%20room%20taken%20in%20advance%2C%20and%20the%20power%20cut%20in%20the%20middle%3A%20what%20did%20FAT%20leave%20you%3F%0A%0AAnswer%3A%20)
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/discussions/2)
 - **Bezeztrátová komprese 24bitových dat:** co u vás poráží Steim-2?
-  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Lossless%20coding%20of%2024-bit%20seismic%20data%20on%20a%20small%20processor%3A%20what%20beats%20Steim-2%20for%20you%3F&body=Lossless%20coding%20of%2024-bit%20seismic%20data%20on%20a%20small%20processor%3A%20what%20beats%20Steim-2%20for%20you%3F%0A%0AAnswer%3A%20)
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/discussions/3)
 - **Lineární predikce daleko od nuly:** poslat průměr, nebo nejdřív rozdíly?
-  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Linear%20prediction%20on%20a%20series%20far%20from%20zero%3A%20do%20you%20carry%20the%20mean%2C%20or%20take%20differences%20first%3F&body=Linear%20prediction%20on%20a%20series%20far%20from%20zero%3A%20do%20you%20carry%20the%20mean%2C%20or%20take%20differences%20first%3F%0A%0AAnswer%3A%20)
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/discussions/4)
 - **Stránka, která pracuje ve složce:** co děláte ve Firefoxu a Safari?
-  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20web%20page%20that%20works%20in%20a%20folder%3A%20what%20do%20you%20do%20in%20Firefox%20and%20Safari%3F&body=A%20web%20page%20that%20works%20in%20a%20folder%3A%20what%20do%20you%20do%20in%20Firefox%20and%20Safari%3F%0A%0AAnswer%3A%20)
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/discussions/5)
 - **Záznam startů po 64 bajtech:** co vám v tom vašem chybělo?
-  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20boot%20log%20in%2064%20bytes%20a%20start%3A%20what%20do%20you%20wish%20yours%20had%20recorded%3F&body=A%20boot%20log%20in%2064%20bytes%20a%20start%3A%20what%20do%20you%20wish%20yours%20had%20recorded%3F%0A%0AAnswer%3A%20)
+  → [odpovědět na GitHubu](https://github.com/Project-NIC/NIC-SDK/discussions/6)
 
 </details>
 
