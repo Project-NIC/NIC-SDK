@@ -22,6 +22,20 @@ A reader or a writer of a format in another language, held to the tests; a file 
 wrong; and the nRF modules run on a unit on the bench, which they wait for. What is to come is in
 the [README](README.md#open).
 
+## Technical questions
+
+What no manual says and only someone who has done it knows. Each may be answered by an issue or
+in [Discussions](https://github.com/Project-NIC/NIC-SDK/discussions/categories/q-a); a measurement, a photo of
+what broke or one sentence is enough.
+
+| if you have | the question | what it decides |
+|---|---|---|
+| logged to a card that loses its power | [A record file with its room taken in advance, and the power cut in the middle: what did FAT leave you](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20record%20file%20with%20its%20room%20taken%20in%20advance%2C%20and%20the%20power%20cut%20in%20the%20middle%3A%20what%20did%20FAT%20leave%20you%3F&body=A%20record%20file%20with%20its%20room%20taken%20in%20advance%2C%20and%20the%20power%20cut%20in%20the%20middle%3A%20what%20did%20FAT%20leave%20you%3F%0A%0AAnswer%3A%20) | how MUF survives a cut ([MUF](MUF.md)) |
+| compressed seismic or similar series | [Lossless coding of 24-bit seismic data on a small processor: what beats Steim-2 for you](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Lossless%20coding%20of%2024-bit%20seismic%20data%20on%20a%20small%20processor%3A%20what%20beats%20Steim-2%20for%20you%3F&body=Lossless%20coding%20of%2024-bit%20seismic%20data%20on%20a%20small%20processor%3A%20what%20beats%20Steim-2%20for%20you%3F%0A%0AAnswer%3A%20) | whether NRC is worth keeping ([NRC](NRC.md)) |
+| written a lossless coder with prediction | [Linear prediction on a series far from zero: do you carry the mean, or take differences first](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20Linear%20prediction%20on%20a%20series%20far%20from%20zero%3A%20do%20you%20carry%20the%20mean%2C%20or%20take%20differences%20first%3F&body=Linear%20prediction%20on%20a%20series%20far%20from%20zero%3A%20do%20you%20carry%20the%20mean%2C%20or%20take%20differences%20first%3F%0A%0AAnswer%3A%20) | NRC's next predictor ([NRC](NRC.md)) |
+| written a file tool as a web page | [A web page that works in a folder: what do you do in Firefox and Safari](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20web%20page%20that%20works%20in%20a%20folder%3A%20what%20do%20you%20do%20in%20Firefox%20and%20Safari%3F&body=A%20web%20page%20that%20works%20in%20a%20folder%3A%20what%20do%20you%20do%20in%20Firefox%20and%20Safari%3F%0A%0AAnswer%3A%20) | VMFE in Firefox and Safari ([VMFE](VMFE.md)) |
+| looked for a fault in a device far away | [A boot log in 64 bytes a start: what do you wish yours had recorded](https://github.com/Project-NIC/NIC-SDK/issues/new?title=NIC-SDK%3A%20A%20boot%20log%20in%2064%20bytes%20a%20start%3A%20what%20do%20you%20wish%20yours%20had%20recorded%3F&body=A%20boot%20log%20in%2064%20bytes%20a%20start%3A%20what%20do%20you%20wish%20yours%20had%20recorded%3F%0A%0AAnswer%3A%20) | what the boot log holds ([boot log](BOOTLOG.md)) |
+
 ## The pages
 
 - **One page owns each fact.** A format is defined once, on its page; the code follows the page.
